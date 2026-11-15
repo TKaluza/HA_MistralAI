@@ -309,10 +309,23 @@ A `stt.mistral_ai_stt_voxtral` entity is registered automatically.
 
 | Property | Value |
 |---|---|
-| Model | `voxtral-mini-latest` |
+| Model | `voxtral-mini-transcribe-3-0` (batch), `voxtral-mini-transcribe-realtime-3-0` (streaming) |
 | Supported format | WAV (16-bit, 16 kHz, mono PCM) |
 | Languages | 13: Arabic, Chinese, Dutch, English, French, German, Hindi, Italian, Japanese, Korean, Portuguese, Russian, Spanish (auto-detect when none is chosen) |
-| Pricing | ~$0.003 per minute |
+| Pricing | ~$0.0035 per minute (batch), ~$0.008 per minute (streaming) |
+
+### Batch or streaming
+
+In the integration's options, **Speech-to-text mode** chooses how the recording reaches Mistral:
+
+- **Batch** (default): the recording is sent after you stop speaking.
+- **Streaming**: the audio is sent while you speak, so the answer starts sooner. It costs about twice as much per minute. If streaming fails, the recording is sent the batch way, so the command is not lost.
+
+Home Assistant only shows the final text; it has no live transcript.
+
+### Device names as hints
+
+With **Give Voxtral your device names** on (the default), the words from your area names and the names of devices exposed to Assist are sent along with each recording (up to 100), so Voxtral recognises them better.
 
 ### Setting STT language
 

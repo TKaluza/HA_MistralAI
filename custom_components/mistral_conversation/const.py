@@ -17,12 +17,21 @@ CONF_TTS_MODE = "tts_mode"
 # host validates the key.
 CONF_API_REGION = "api_region"
 CONF_TTS_GAIN_DB = "tts_gain_db"
+CONF_STT_MODE = "stt_mode"
+CONF_STT_CONTEXT_BIAS = "stt_context_bias"
 # Note: device control uses HA's native CONF_LLM_HASS_API from homeassistant.const
 
 # tts_mode values
 TTS_MODE_STREAM = "stream"
 TTS_MODE_BATCH = "batch"
 TTS_MODES = [TTS_MODE_STREAM, TTS_MODE_BATCH]
+
+# stt_mode values. Batch uploads the recording after the user stops speaking;
+# stream sends the audio to Voxtral Realtime while the user is still speaking
+# (faster, but about twice the price per minute).
+STT_MODE_BATCH = "batch"
+STT_MODE_STREAM = "stream"
+STT_MODES = [STT_MODE_BATCH, STT_MODE_STREAM]
 
 # web_search_mode values
 #   model  — the model decides per turn by calling a `web_search` tool. Keeps
@@ -59,6 +68,8 @@ DEFAULT_TTS_MODE = TTS_MODE_STREAM
 # Volume boost for spoken replies, in dB. Mistral's /v1/audio/speech has no
 # volume parameter, so the integration scales the audio itself. 0 = unchanged.
 DEFAULT_TTS_GAIN_DB = 0
+DEFAULT_STT_MODE = STT_MODE_BATCH
+DEFAULT_STT_CONTEXT_BIAS = True
 TTS_GAIN_DB_MAX = 12
 
 DEFAULT_PROMPT = (
@@ -130,7 +141,11 @@ def supports_web_search(model: str, region: str | None = None) -> bool:
 # ---------------------------------------------------------------------------
 # STT
 # ---------------------------------------------------------------------------
-STT_MODEL = "voxtral-mini-latest"
+# Voxtral 3 (https://mistral.ai/news/voxtral-3/).
+STT_MODEL = "voxtral-mini-transcribe-3-0"
+STT_REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-0"
+# Mistral accepts up to 100 context-bias terms per transcription.
+STT_CONTEXT_BIAS_MAX = 100
 
 # ---------------------------------------------------------------------------
 # TTS

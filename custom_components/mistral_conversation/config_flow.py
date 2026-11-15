@@ -18,6 +18,8 @@ from .const import (
     CONF_MAX_TOKENS,
     CONF_MODEL,
     CONF_PROMPT,
+    CONF_STT_CONTEXT_BIAS,
+    CONF_STT_MODE,
     CONF_TEMPERATURE,
     CONF_TTS_GAIN_DB,
     CONF_TTS_MODE,
@@ -28,6 +30,8 @@ from .const import (
     DEFAULT_MAX_TOKENS,
     DEFAULT_MODEL,
     DEFAULT_PROMPT,
+    DEFAULT_STT_CONTEXT_BIAS,
+    DEFAULT_STT_MODE,
     DEFAULT_TEMPERATURE,
     DEFAULT_TTS_GAIN_DB,
     DEFAULT_TTS_MODE,
@@ -35,6 +39,7 @@ from .const import (
     DEFAULT_WEB_SEARCH_MODE,
     DEFAULT_WEB_SEARCH_TRIGGER,
     DOMAIN,
+    STT_MODES,
     TTS_GAIN_DB_MAX,
     TTS_MODES,
     WEB_SEARCH_MODES,
@@ -391,5 +396,30 @@ class MistralOptionsFlow(config_entries.OptionsFlow):
                 mode=selector.NumberSelectorMode.SLIDER,
             )
         )
+
+        # ── STT mode (batch vs stream) ────────────────────────
+        # 'batch' uploads the recording after the user stops speaking.
+        # 'stream' sends it to Voxtral Realtime while they speak: faster,
+        # but about twice the price per minute.
+        schema[
+            vol.Optional(
+                CONF_STT_MODE,
+                default=opts.get(CONF_STT_MODE, DEFAULT_STT_MODE),
+            )
+        ] = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=STT_MODES,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+                translation_key="stt_mode",
+            )
+        )
+
+        # ── STT hints: area and exposed device names ──────────
+        schema[
+            vol.Optional(
+                CONF_STT_CONTEXT_BIAS,
+                default=opts.get(CONF_STT_CONTEXT_BIAS, DEFAULT_STT_CONTEXT_BIAS),
+            )
+        ] = selector.BooleanSelector()
 
         return self.async_show_form(step_id="settings", data_schema=vol.Schema(schema))

@@ -66,7 +66,9 @@
           "web_search_mode": "Web search routing",
           "web_search_trigger": "Web search trigger phrases (optional)",
           "tts_mode": "Text-to-speech mode",
-          "tts_gain_db": "Text-to-speech volume boost"
+          "tts_gain_db": "Text-to-speech volume boost",
+          "stt_mode": "Speech-to-text mode",
+          "stt_context_bias": "Give Voxtral your device names"
         },
         "data_description": {
           "prompt": "Instructions for the AI. Supports Jinja2 templates — for example, the HA instance name via ha_name, or the current date via now(). See the README for the full list of variables.",
@@ -77,12 +79,20 @@
           "web_search_mode": "'Let the model decide' (recommended): the AI searches only when it decides it needs to, and can still control your devices in the same turn. 'Always search': every request goes through the Conversations API — slower, and device control does not work on those turns.",
           "web_search_trigger": "Optional. Comma-separated phrases, for example 'search for, look up, google'. When set, these take precedence over the routing mode: only commands starting with one of these phrases search the web (the phrase itself is removed from the query), and all other commands never search. Leave empty to let the routing mode decide.",
           "tts_mode": "Stream: low-latency SSE WAV with sentence-level pipelining. Batch: single mp3 request, higher latency but smaller responses cache well. The tts.speak service always uses batch.",
-          "tts_gain_db": "Raise the volume of spoken replies. 0 = unchanged. Use this if Mistral's voice is too quiet next to other voices. Loud parts are limited softly, so very high values can sound squashed."
+          "tts_gain_db": "Raise the volume of spoken replies. 0 = unchanged. Use this if Mistral's voice is too quiet next to other voices. Loud parts are limited softly, so very high values can sound squashed.",
+          "stt_mode": "Batch: the recording is sent after you stop speaking (Voxtral Mini Transcribe 3). Streaming: the audio is sent while you speak (Voxtral Realtime 3), so the answer starts sooner, at about twice the price per minute. If streaming fails, the recording is sent the batch way.",
+          "stt_context_bias": "Sends the words from your area names and the names of devices exposed to Assist along with each recording (up to 100), so Voxtral recognises them better. Switch off if recognition gets worse."
         }
       }
     }
   },
   "selector": {
+    "stt_mode": {
+      "options": {
+        "batch": "Batch",
+        "stream": "Streaming"
+      }
+    },
     "tts_mode": {
       "options": {
         "stream": "Streaming",

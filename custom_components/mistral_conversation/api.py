@@ -54,6 +54,8 @@ RETRY_DELAYS: tuple[float, ...] = (1.0, 2.0)
 # A Retry-After longer than this is not worth waiting for in a voice turn:
 # fail straight away instead.
 MAX_RETRY_AFTER = 5.0
+# The user is already speaking while the realtime socket opens: give up fast.
+REALTIME_CONNECT_TIMEOUT = 5.0
 # Errors that another call to Mistral in the same turn cannot fix.
 UNRECOVERABLE_KEYS = frozenset({"invalid_auth", "rate_limited"})
 # Last resort when even the translations cannot be loaded.
@@ -354,6 +356,53 @@ class MistralClient:
             multipart=True,
             data_factory=data_factory,
         )
+
+    @asynccontextmanager
+    async def realtime_transcription(self, model: str) -> AsyncIterator[Any]:
+        """Open the realtime speech-to-text WebSocket and yield it.
+
+        Same host as every other call (the region's base URL, as ``wss://``).
+        A refused connection is translated like ``request`` does it: 401
+        starts reauth, anything else is ``cannot_connect``. What the caller
+        does with the open socket is not translated here.
+        """
+        url = f"{self._base.replace('https://', 'wss://', 1)}/audio/transcriptions/realtime"
+        status: int | None = None
+        try:
+            try:
+                async with asyncio.timeout(REALTIME_CONNECT_TIMEOUT):
+                    ws = await self._session.ws_connect(
+                        url,
+                        params={"model": model},
+                        headers=self._auth,
+                        heartbeat=20,
+                    )
+            except aiohttp.WSServerHandshakeError as err:
+                status = err.status
+                _LOGGER.warning(
+                    "Mistral realtime transcription refused (HTTP %s, model=%s)",
+                    err.status,
+                    model,
+                )
+                if err.status == 401:
+                    self._entry.async_start_reauth(self._hass)
+                    raise mistral_error("invalid_auth") from err
+                if err.status == 429:
+                    raise mistral_error("rate_limited") from err
+                raise mistral_error("api_error", status=str(err.status)) from err
+            except (aiohttp.ClientError, TimeoutError) as err:
+                _LOGGER.warning(
+                    "Mistral realtime transcription connection failed: %s",
+                    describe_error(err),
+                )
+                raise mistral_error("cannot_connect") from err
+        except HomeAssistantError as err:
+            self.record("stt", err, status)
+            raise
+        try:
+            yield ws
+        finally:
+            await ws.close()
 
     async def list_voices(self, offset: int, limit: int) -> dict[str, Any]:
         """One page of the account's voices."""
