@@ -2,8 +2,10 @@
 
 Mistral's preset voices are named ``<language>_<speaker>_<emotion>``, for
 example ``en_paul_angry``. Shown as-is that is a long, unfriendly list, so
-presets get a readable label (``Paul – Angry (English)``). Custom voices, made
-in Mistral Studio, have free-form names and are left untouched.
+presets get a readable label (``Paul – Angry (English)``). Voices with a
+free-form name (the Voxtral 3 presets such as ``Heidi``, and custom voices made
+in Mistral Studio) keep their name and get their language added when Mistral
+reports one (``Heidi (German)``).
 
 Only the label changes; the ``voice_id`` sent to Mistral is never touched.
 """
@@ -23,7 +25,21 @@ _LANGUAGE_NAMES = {
     "de": "German",
     "hi": "Hindi",
     "ar": "Arabic",
+    "ca": "Catalan",
+    "hu": "Hungarian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "no": "Norwegian",
+    "pl": "Polish",
+    "ro": "Romanian",
+    "ru": "Russian",
+    "tr": "Turkish",
+    "uk": "Ukrainian",
+    "vi": "Vietnamese",
+    "zh": "Chinese",
 }
+# Region part of a voice's language code ("en_us", "en_GB") -> readable name.
+_REGION_NAMES = {"us": "US", "gb": "UK", "fr": "France"}
 
 _PRESET_SLUG = re.compile(r"^([a-z]{2})_([a-z]+)_([a-z]+)$")
 
@@ -36,11 +52,28 @@ def _parse_preset(name: str) -> tuple[str, str, str] | None:
     return match.group(1), match.group(2), match.group(3)
 
 
-def voice_label(name: str) -> str:
-    """Return the picker label for a voice name."""
+def _language_label(code: object) -> str:
+    """Readable name for a voice language code such as ``de`` or ``en_GB``."""
+    if not isinstance(code, str) or not code:
+        return ""
+    language, _, region = code.replace("-", "_").lower().partition("_")
+    name = _LANGUAGE_NAMES.get(language, language)
+    # "French, France" says nothing; a region is only worth showing for English.
+    if language == "en" and region in _REGION_NAMES:
+        return f"{name}, {_REGION_NAMES[region]}"
+    return name
+
+
+def voice_label(name: str, languages: object = None) -> str:
+    """Return the picker label for a voice name.
+
+    *languages* is the voice's ``languages`` list from Mistral, if any; the
+    first one is added to names that do not already carry a language.
+    """
     parsed = _parse_preset(name)
     if parsed is None:
-        return name
+        language = _language_label(languages[0]) if isinstance(languages, list) and languages else ""
+        return f"{name} ({language})" if language else name
     language, speaker, emotion = parsed
     language_name = _LANGUAGE_NAMES.get(language, language)
     return f"{speaker.title()} – {emotion.title()} ({language_name})"
@@ -63,9 +96,11 @@ def build_voice_list(items: list[dict]) -> list[tuple[str, str]]:
     under its id.
     """
     voices = [
-        (item["id"], item.get("name") or item["id"])
+        (item["id"], item.get("name") or item["id"], item.get("languages"))
         for item in items
         if item.get("id")
     ]
     voices.sort(key=lambda voice: _sort_key(voice[1]))
-    return [(voice_id, voice_label(name)) for voice_id, name in voices]
+    return [
+        (voice_id, voice_label(name, languages)) for voice_id, name, languages in voices
+    ]

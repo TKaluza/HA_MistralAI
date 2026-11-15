@@ -56,7 +56,7 @@ async def test_conversation_device_model_follows_options(
     }
     assert models[f"{entry.entry_id}_conversation"] == "ministral-8b-latest"
     assert models[f"{entry.entry_id}_stt"] == "voxtral-mini-transcribe-3-0"
-    assert models[f"{entry.entry_id}_tts"] == "voxtral-mini-tts-2603"
+    assert models[f"{entry.entry_id}_tts"] == "voxtral-mini-tts-3-0"
 
 
 EXPECTED_ENTITY_IDS = {

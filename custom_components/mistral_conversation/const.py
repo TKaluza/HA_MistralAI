@@ -150,13 +150,21 @@ STT_CONTEXT_BIAS_MAX = 100
 # ---------------------------------------------------------------------------
 # TTS
 # ---------------------------------------------------------------------------
-TTS_MODEL = "voxtral-mini-tts-2603"
+# Voxtral TTS 3. Verified against api.mistral.ai (2026-11): it accepts both the
+# old preset slugs (en_paul_neutral) and the voice ids from /v1/audio/voices,
+# while voxtral-mini-tts-2603 rejects most of the listed voices ("voice is not
+# supported for speech v1"). Request and response shapes are unchanged.
+TTS_MODEL = "voxtral-mini-tts-3-0"
 
-# Languages Voxtral TTS supports, per the Mistral docs. This is about the words
-# the model knows, not about accents: the preset voices speak every one of these
-# languages, but with their own accent. The voices themselves come from the
+# Languages offered for Voxtral TTS: the nine of the previous model plus every
+# language Mistral ships a Voxtral 3 preset voice for. This is about the words
+# the model knows, not about accents: a voice speaks every one of these
+# languages, but with its own accent. The voices themselves come from the
 # account (see _voices.py and MistralTTSEntity.async_refresh_voices).
-TTS_LANGUAGES = ["en", "fr", "es", "pt", "it", "nl", "de", "hi", "ar"]
+TTS_LANGUAGES = [
+    "en", "fr", "es", "pt", "it", "nl", "de", "hi", "ar",
+    "ca", "hu", "ja", "ko", "nb", "pl", "ro", "ru", "tr", "uk", "vi", "zh",
+]
 
 # --- Streaming ----------------------------------------------------------
 # Cap on concurrently in-flight Mistral TTS requests (one per sentence).

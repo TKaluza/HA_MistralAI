@@ -355,11 +355,11 @@ Selectable via **Settings → Devices & Services → Mistral AI Conversation →
 
 | Property | Value |
 |---|---|
-| Model | `voxtral-mini-tts-2603` |
+| Model | `voxtral-mini-tts-3-0` (Voxtral TTS 3) |
 | Stream container | WAV (24 kHz, 16-bit, mono PCM) |
 | Batch container | MP3 (base64-wrapped JSON response) |
-| Languages | 9: Arabic, Dutch, English, French, German, Hindi, Italian, Portuguese, Spanish |
-| Voices | The voices of your Mistral account: the presets (Paul, Jane, Oliver, Marie, each with emotion variants) and any custom voices you make in Mistral Studio |
+| Languages | 21: Arabic, Catalan, Chinese, Dutch, English, French, German, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Romanian, Russian, Spanish, Turkish, Ukrainian, Vietnamese |
+| Voices | The voices of your Mistral account: Mistral's presets (for example Heidi for German, Lotte for Dutch, Marie for French, and Paul, Jane and Oliver with emotion variants) and any custom voices you make in Mistral Studio. The picker shows each voice with its language, for example `Heidi (German)` |
 
 ### Selecting a voice
 
@@ -369,7 +369,7 @@ The picker lists the voices of your Mistral account, including custom voices fro
 
 ### Languages and accents
 
-The 9 languages are the ones the model knows the words of. The preset voices speak all of them, but with their own accent (for example, Dutch text read by `Paul – Neutral (English)` has an English accent). For a native accent, create a custom voice in Mistral Studio, or use another TTS provider in your voice assistant. 
+The languages are the ones offered for the model. Every voice speaks all of them, but with its own accent (for example, Dutch text read by `Paul - Neutral (English, US)` has an English accent). For a native accent, pick a voice of that language (for example `Lotte (Dutch)` or `Heidi (German)`), or create a custom voice in Mistral Studio. 
 
 <p align=right>(<a href=#readme-top>back to top</a>)</p>
 ---

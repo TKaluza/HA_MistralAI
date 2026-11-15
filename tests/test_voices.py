@@ -21,6 +21,40 @@ class VoiceLabelTests(unittest.TestCase):
             self.assertEqual(voice_label(name), name)
 
 
+class VoiceLanguageTests(unittest.TestCase):
+    """Voxtral 3 voices have a plain name and a ``languages`` list."""
+
+    def test_language_is_added_to_a_plain_name(self) -> None:
+        self.assertEqual(voice_label("Heidi", ["de"]), "Heidi (German)")
+        self.assertEqual(voice_label("Lars", ["no"]), "Lars (Norwegian)")
+
+    def test_english_shows_the_region_in_any_spelling(self) -> None:
+        self.assertEqual(voice_label("James", ["en_us"]), "James (English, US)")
+        self.assertEqual(voice_label("Hugo", ["en_GB"]), "Hugo (English, UK)")
+        self.assertEqual(voice_label("Marie", ["fr_fr"]), "Marie (French)")
+
+    def test_unknown_language_code_stays_raw(self) -> None:
+        self.assertEqual(voice_label("Kim", ["xx"]), "Kim (xx)")
+
+    def test_missing_or_odd_languages_leave_the_name_alone(self) -> None:
+        for languages in (None, [], [None], "de", [""]):
+            self.assertEqual(voice_label("Mama", languages), "Mama")
+
+    def test_slug_names_keep_their_own_language(self) -> None:
+        self.assertEqual(voice_label("en_paul_angry", ["de"]), "Paul – Angry (English)")
+
+    def test_build_voice_list_uses_the_languages(self) -> None:
+        voices = build_voice_list(
+            [
+                {"id": "2", "name": "Paul - Neutral", "languages": ["en_us"]},
+                {"id": "1", "name": "Heidi", "languages": ["de"]},
+            ]
+        )
+        self.assertEqual(
+            voices, [("1", "Heidi (German)"), ("2", "Paul - Neutral (English, US)")]
+        )
+
+
 class BuildVoiceListTests(unittest.TestCase):
     def test_voice_id_is_never_changed(self) -> None:
         voices = build_voice_list([{"id": "uuid-1", "name": "en_paul_angry"}])

@@ -43,7 +43,7 @@ BASES = {
 }
 BATCH_MODEL = "voxtral-mini-transcribe-3-0"
 REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-0"
-TTS_MODEL = "voxtral-mini-tts-2603"
+TTS_MODEL = "voxtral-mini-tts-3-0"
 TTS_VOICE = "en_paul_neutral"
 SENTENCE = "Schalte die Küchenlampe im Wohnzimmer ein."
 LANGUAGE = "de"

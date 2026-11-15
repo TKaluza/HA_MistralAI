@@ -50,11 +50,15 @@ class DefaultsConsistencyTests(unittest.TestCase):
 class TtsConfigurationTests(unittest.TestCase):
     """Language list and streaming tunables must be sensibly populated."""
 
-    def test_tts_languages_are_the_nine_documented_ones(self) -> None:
+    def test_tts_languages_cover_the_old_nine_and_the_voxtral_3_presets(self) -> None:
         self.assertSetEqual(
             set(C.TTS_LANGUAGES),
-            {"en", "fr", "es", "pt", "it", "nl", "de", "hi", "ar"},
+            {"en", "fr", "es", "pt", "it", "nl", "de", "hi", "ar"}
+            | {"ca", "hu", "ja", "ko", "nb", "pl", "ro", "ru", "tr", "uk", "vi", "zh"},
         )
+
+    def test_tts_model_is_voxtral_3(self) -> None:
+        self.assertEqual(C.TTS_MODEL, "voxtral-mini-tts-3-0")
 
     def test_tts_languages_unique(self) -> None:
         self.assertEqual(len(C.TTS_LANGUAGES), len(set(C.TTS_LANGUAGES)))

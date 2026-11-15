@@ -123,7 +123,7 @@ class VoiceListTests(unittest.IsolatedAsyncioTestCase):
         await entity.async_refresh_voices()
         self.assertCountEqual(_ids(entity), ["id-paul", "id-mine"])
 
-    def test_supported_languages_are_the_documented_nine(self) -> None:
+    def test_supported_languages_are_the_configured_list(self) -> None:
         self.assertEqual(_make_entity(_Session()).supported_languages, TTS_LANGUAGES)
 
 

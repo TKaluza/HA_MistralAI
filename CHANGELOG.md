@@ -6,6 +6,9 @@ Versions before 2026.05 used `vX.Y.Z` numbering; from 2026.05 on the format is `
 
 
 ### Unreleased
+- **Changed:** text-to-speech now uses Voxtral TTS 3 (`voxtral-mini-tts-3-0`). The previous model refused most voices in the voice picker ("voice is not supported"); with the new model every listed voice works, including native voices such as Heidi (German) and Lotte (Dutch). A voice you already chose keeps working.
+- **Changed:** the voice picker shows each voice with its language, for example `Heidi (German)` or `James (English, US)`.
+- **Added:** text-to-speech can now be chosen for 12 more languages: Catalan, Chinese, Hungarian, Japanese, Korean, Norwegian, Polish, Romanian, Russian, Turkish, Ukrainian and Vietnamese.
 - **Changed:** speech-to-text now uses Voxtral 3 (`voxtral-mini-transcribe-3-0`) instead of `voxtral-mini-latest`.
 - **Added:** *Speech-to-text mode* option. *Batch* (the default) sends the recording after you stop speaking, as before. *Streaming* sends the audio to Voxtral Realtime 3 while you speak, so the answer starts sooner; it costs about twice as much per minute. If streaming fails, the recording is sent the batch way, so the command is not lost.
 - **Added:** *Give Voxtral your device names* option (on by default). The words from your area names and the names of devices exposed to Assist are sent along with each recording (up to 100) so Voxtral recognises them better. If Mistral rejects a request with these hints, it is repeated without them.
