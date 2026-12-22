@@ -19,7 +19,7 @@ custom_components/mistral_conversation/
   _streaming.py    stdlib-only helpers: sentence splitter, TTS SSE parser
   config_flow.py   config flow, reauth, reconfigure, two-step options flow
   const.py         config keys, defaults, model and voice lists
-  strings.json + translations/{en,nl,fr}.json
+  strings.json + translations/{de,en,fr,nl}.json
 tests/             pytest on real HA (pytest-homeassistant-custom-component); API mocked with aioclient_mock + tests/fixtures
 ```
 
@@ -49,7 +49,7 @@ CI (GitHub Actions) runs hassfest, HACS validation, ruff, mypy and pytest on eve
 
 ## Language
 
-Everything that goes into the repo or to GitHub is written in English: code, comments, log messages, docstrings, docs, commit messages, PR descriptions, issues and issue comments. The maintainer sometimes talks to agents in Dutch; that does not change the language of the repo. The only Dutch text is the UI translation file `translations/nl.json`.
+Everything that goes into the repo or to GitHub is written in English: code, comments, log messages, docstrings, docs, commit messages, PR descriptions, issues and issue comments. The maintainer sometimes talks to agents in Dutch; that does not change the language of the repo. The only non-English texts are the UI translation files in `translations/`.
 
 ## PR description
 
@@ -57,8 +57,8 @@ Write it in English, with: the problem, what changed (plain language, no jargon)
 
 ## Code conventions
 
-- Any text shown in the UI goes in `strings.json` AND all three files in `translations/` (en, nl, fr). Keep keys in sync.
-- Calls to the Mistral API go through `MistralClient` in `api.py` (`entry.runtime_data.client`); use its methods (`chat_completions`, `speech`, `transcribe`, ...) or `request()`. It handles timeouts, reauth on 401, retries on 429 and translated errors in one place. Read the response with `read_json()` or wrap a stream in `translate_stream()`; code inside the `async with` block is not translated, so errors from HA tools are never blamed on Mistral. Raise user-facing errors with `mistral_error("<key>")`; every key lives in the `exceptions` section of strings.json and all three translations.
+- Any text shown in the UI goes in `strings.json` AND all four files in `translations/` (de, en, fr, nl). Keep keys in sync.
+- Calls to the Mistral API go through `MistralClient` in `api.py` (`entry.runtime_data.client`); use its methods (`chat_completions`, `speech`, `transcribe`, ...) or `request()`. It handles timeouts, reauth on 401, retries on 429 and translated errors in one place. Read the response with `read_json()` or wrap a stream in `translate_stream()`; code inside the `async with` block is not translated, so errors from HA tools are never blamed on Mistral. Raise user-facing errors with `mistral_error("<key>")`; every key lives in the `exceptions` section of strings.json and all translations.
 - API keys are checked with `MistralClient.validate_key()` (setup, config flow, reauth, reconfigure), which runs before the entry's runtime data exists; no code calls the session directly. It catches `(aiohttp.ClientError, TimeoutError)` — aiohttp raises `TimeoutError`, which is not a `ClientError`.
 - Never log or format an aiohttp exception with `%r` or `!r`: the repr of `ClientResponseError` contains the request headers, including the API key. Use `describe_error(err)`.
 - Never put raw API response bodies in errors shown to users; log them instead.
