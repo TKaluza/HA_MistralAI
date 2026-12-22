@@ -50,6 +50,7 @@ from .const import (
     WEB_SEARCH_MODE_ALWAYS,
     WEB_SEARCH_TOOL_NAME,
     reasoning_effort,
+    supports_temperature,
     supports_web_search,
     web_search_model,
 )
@@ -764,6 +765,8 @@ class MistralConversationEntity(MistralEntity, ConversationEntity):
                 "temperature": temperature,
                 "stream": True,
             }
+            if not supports_temperature(model):
+                del raw_payload["temperature"]
             effort = reasoning_effort(model)
             if effort:
                 # A voice assistant should answer fast: keep the thinking short.

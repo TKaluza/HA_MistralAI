@@ -29,6 +29,7 @@ from .const import (
     DEFAULT_MAX_TOKENS,
     DEFAULT_MODEL,
     DEFAULT_TEMPERATURE,
+    supports_temperature,
 )
 from .conversation import (
     _async_stream_delta,
@@ -249,6 +250,8 @@ class MistralAITaskEntity(MistralEntity, AITaskEntity):
             "temperature": temperature,
             "stream": True,
         })
+        if not supports_temperature(model):
+            del payload["temperature"]
         response_format = self._build_response_format(task)
         if response_format:
             payload["response_format"] = response_format

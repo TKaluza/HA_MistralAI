@@ -375,6 +375,15 @@ class ReasoningEffortTests(unittest.IsolatedAsyncioTestCase):
         payload = await self._payload("ministral-8b-latest")
         self.assertNotIn("reasoning_effort", payload)
 
+    async def test_mistral_5_is_sent_no_temperature(self) -> None:
+        """Mistral answers HTTP 400 (code 3051) when a temperature is sent."""
+        payload = await self._payload("mistral-5-nano")
+        self.assertNotIn("temperature", payload)
+
+    async def test_other_models_keep_their_temperature(self) -> None:
+        payload = await self._payload("ministral-8b-latest")
+        self.assertIn("temperature", payload)
+
 
 class RegionalWebSearchTests(unittest.IsolatedAsyncioTestCase):
     """Web search is unavailable on a regional endpoint (#84)."""

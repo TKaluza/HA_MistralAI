@@ -198,3 +198,10 @@ def test_reasoning_effort_is_low_for_mistral_5_only() -> None:
         assert C.reasoning_effort(model) == "low"
     for model in ("ministral-8b-latest", "mistral-small-latest", "mistral-large-latest"):
         assert C.reasoning_effort(model) is None
+
+
+def test_mistral_5_takes_no_temperature() -> None:
+    for model in ("mistral-5-nano", "mistral-5-flash", "mistral-5-0-nano"):
+        assert not C.supports_temperature(model)
+    for model in ("ministral-8b-latest", "mistral-small-latest", "mistral-large-latest"):
+        assert C.supports_temperature(model)

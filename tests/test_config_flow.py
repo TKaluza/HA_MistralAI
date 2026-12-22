@@ -366,6 +366,15 @@ async def test_reconfigure_not_loaded_entry_reloads(
     assert mock_config_entry.data["api_key"] == "sk-new"
 
 
+async def test_temperature_is_not_offered_for_mistral_5(
+    hass: HomeAssistant, setup_integration: MockConfigEntry
+) -> None:
+    result = await _options(hass, setup_integration, "mistral-5-nano")
+    assert "temperature" not in _fields(result)
+    result = await _options(hass, setup_integration, "ministral-8b-latest")
+    assert "temperature" in _fields(result)
+
+
 async def test_tts_gain_defaults_to_zero(
     hass: HomeAssistant, setup_integration: MockConfigEntry
 ) -> None:

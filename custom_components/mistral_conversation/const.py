@@ -186,6 +186,17 @@ def reasoning_effort(model: str) -> str | None:
     return None
 
 
+# Mistral 5 refuses a temperature (HTTP 400, code 3051: "temperature is
+# controlled by reasoning_effort for this model; omit it or use 1.0"; checked
+# against api.mistral.ai on 2026-12-22), so it is left out for these models.
+NO_TEMPERATURE_MODEL_PREFIXES = ("mistral-5",)
+
+
+def supports_temperature(model: str) -> bool:
+    """False when Mistral refuses a temperature for chat model *model*."""
+    return not model.startswith(NO_TEMPERATURE_MODEL_PREFIXES)
+
+
 def web_search_model(model: str) -> str:
     """The model that runs the web search for chat model *model*."""
     if any(model.startswith(m) for m in WEB_SEARCH_CONNECTOR_MODELS):

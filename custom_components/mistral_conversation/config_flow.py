@@ -48,6 +48,7 @@ from .const import (
     TTS_GAIN_DB_MAX,
     TTS_MODES,
     WEB_SEARCH_MODES,
+    supports_temperature,
     supports_web_search,
 )
 
@@ -320,6 +321,14 @@ class MistralOptionsFlow(config_entries.OptionsFlow):
                 )
             ),
         }
+
+        if not supports_temperature(self._model):
+            # Mistral refuses a temperature for this model, so do not offer one.
+            schema = {
+                key: value
+                for key, value in schema.items()
+                if str(key) != CONF_TEMPERATURE
+            }
 
         if capable:
             # Switching from a model without web search to one with it turns

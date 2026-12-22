@@ -6,6 +6,7 @@ Versions before 2026.05 used `vX.Y.Z` numbering; from 2026.05 on the format is `
 
 
 ### Unreleased
+- **Fixed:** every request to Mistral 5 Nano or Flash failed with "Mistral returned an error (HTTP 400)", because Mistral refuses a temperature for these models. The temperature is no longer sent to them (conversation and AI Task), and the temperature slider is hidden when one of them is chosen.
 - **Changed:** with Mistral 5 Nano or Flash the assistant now asks Mistral to keep its thinking short (`reasoning_effort: low`), so commands are answered faster (measured: about 0.5 s instead of 0.9 s for a simple command). Other models are unchanged. AI Task requests are unchanged too.
 - **Changed:** the default instructions now tell the assistant to ask one short question when a command is unclear, to end such a reply with the question (Home Assistant keeps the microphone open only after a question mark), not to add a question after a finished command, and to read speech-recognition mistakes as the device or room they sound like. Installations with their own instructions are not changed.
 - **Fixed:** web search with Mistral 5 Nano or Flash failed, because Mistral refuses its built-in web search for those models (HTTP 400, "does not support builtin connectors"). The search itself is now done by `mistral-small-latest`; the chosen model still decides when to search and gives the answer.
