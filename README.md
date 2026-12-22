@@ -441,7 +441,7 @@ Selectable via **Settings → Devices & Services → Mistral AI Conversation →
 | Stream container | WAV (24 kHz, 16-bit, mono PCM) |
 | Batch container | MP3 (base64-wrapped JSON response) |
 | Languages offered in HA | Arabic, Catalan, Chinese, Dutch, English, French, German, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Romanian, Russian, Spanish, Turkish, Ukrainian, Vietnamese |
-| Voices | Your account's Voxtral 3 presets, older presets (Paul, Jane, Oliver, Marie), and custom voices from Mistral Studio |
+| Voices | Mistral's 43 Voxtral 3 presets (for example Heidi and Jonas for German), older presets (Paul, Jane, Oliver, Marie), and custom voices from Mistral Studio |
 
 ### Selecting a voice
 

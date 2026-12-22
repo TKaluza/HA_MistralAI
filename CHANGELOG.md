@@ -6,6 +6,7 @@ Versions before 2026.05 used `vX.Y.Z` numbering; from 2026.05 on the format is `
 
 
 ### Unreleased
+- **Added:** seven voices that Mistral offers but leaves out of its voice list can now be chosen: Jonas (German), Julien and Baptiste (French), Willem and Wouter (Dutch), Dmitri (Russian) and Ka-Yan (Cantonese). They need Voxtral TTS 3.1. Press *Refresh voices* or restart Home Assistant to see them.
 - **Added:** German translation of the whole user interface: setup, options, repair notifications and the error messages the assistant speaks.
 - **Changed:** the texts in the options dialog are up to date again: Mistral 5 Nano as the default model, which models can search the web, *Device control* as the new name of *Assist*, the Voxtral 3.1 models, and no more notes about the free tier (Mistral's Free plan has no API access).
 - **Changed:** speech recognition (batch and streaming) and speech generation now use Voxtral 3.1 (`voxtral-small-transcribe-3-1`, Mistral's most accurate transcription model, `voxtral-mini-transcribe-realtime-3-1`, `voxtral-mini-tts-3-1`), released by Mistral on 2026-12-21. Requests, responses and existing voice selections are unchanged.

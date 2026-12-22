@@ -52,7 +52,7 @@ async def async_get_config_entry_diagnostics(
             ),
         },
         "voices_loaded": (
-            len(tts_entity.async_get_supported_voices("en")) if tts_entity else 0
+            tts_entity.voices_loaded if tts_entity else 0
         ),
         "recent_errors": [
             {k: scrub(v) for k, v in record.items()} for record in runtime.errors

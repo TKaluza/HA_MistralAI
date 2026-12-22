@@ -9,10 +9,12 @@ import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import aiohttp
 from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.mistral_conversation import _voices as voices_module
 from custom_components.mistral_conversation import button as button_module
 from custom_components.mistral_conversation import tts as tts_module
 from custom_components.mistral_conversation.const import TTS_LANGUAGES
@@ -123,6 +125,36 @@ class VoiceListTests(unittest.IsolatedAsyncioTestCase):
             [("uuid-lotte", "Lotte")],
         )
 
+    async def test_jonas_is_offered_first_for_german_although_mistral_omits_him(self) -> None:
+        heidi = {
+            "id": "id-heidi", "name": "Heidi", "type": "preset",
+            "slug": "voice_481", "languages": ["de"],
+        }
+        entity = _make_entity(_Session(_page([PRESET, heidi])))
+        self.assertTrue(await entity.async_refresh_voices())
+        voices = entity.async_get_supported_voices("de")
+        self.assertEqual(
+            [(v.voice_id, v.name) for v in voices[:2]],
+            [
+                ("id-heidi", "Heidi (German)"),
+                ("01a27ceb-a595-73cc-8dc8-f5cdecfb6fd3", "Jonas (German)"),
+            ],
+        )
+        self.assertEqual(len(voices), 2 + 7)
+
+    async def test_a_preset_that_mistral_lists_is_not_offered_twice(self) -> None:
+        jonas = {
+            "id": "id-jonas", "name": "Jonas", "type": "preset",
+            "slug": "voice_3158", "languages": ["de"],
+        }
+        entity = _make_entity(_Session(_page([jonas])))
+        self.assertTrue(await entity.async_refresh_voices())
+        names = [v.name for v in entity.async_get_supported_voices("de")]
+        self.assertEqual(names.count("Jonas (German)"), 1)
+        self.assertEqual(len(names), 7)
+
+    # Ordering only: leave out the presets the integration adds itself.
+    @patch.object(voices_module, "UNLISTED_PRESETS", [])
     async def test_language_matches_come_first_without_hiding_other_voices(self) -> None:
         lotte = {
             "id": "id-lotte", "name": "Lotte", "type": "preset",

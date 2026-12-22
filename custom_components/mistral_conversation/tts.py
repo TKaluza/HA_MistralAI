@@ -63,7 +63,7 @@ from ._streaming import (
     pop_complete_sentences,
     wav_is_pcm16,
 )
-from ._voices import build_voice_list
+from ._voices import build_voice_list, with_unlisted_presets
 from .api import (
     describe_error,
     is_unrecoverable,
@@ -200,7 +200,7 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
         super().__init__(entry, "tts")
         # The account's voices, from GET /v2/audio/voices. None means "not
         # fetched yet"; the picker then shows no voices. There is no static
-        # fallback: only voices that really exist on the account are offered.
+        # fallback: without a fetched list no voices are offered.
         # Keep language metadata so each assistant can get its own ordering.
         self._voice_cache: list[dict[str, Any]] | None = None
         # The "boost not applied" warning is logged once per entity.
@@ -245,6 +245,11 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
             runtime.tts_entity = None
         await super().async_will_remove_from_hass()
 
+    @property
+    def voices_loaded(self) -> int:
+        """How many voices Mistral returned, for diagnostics."""
+        return len(build_voice_list(self._voice_cache or []))
+
     async def async_refresh_voices(self) -> bool:
         """Re-fetch the account's voices; return False if that failed.
 
@@ -285,7 +290,9 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
         """
         return [
             Voice(voice_id=voice_id, name=label)
-            for voice_id, label in build_voice_list(self._voice_cache or [], language)
+            for voice_id, label in build_voice_list(
+                with_unlisted_presets(self._voice_cache or []), language
+            )
         ]
 
     async def _async_fetch_voices(self) -> list[dict[str, Any]] | None:

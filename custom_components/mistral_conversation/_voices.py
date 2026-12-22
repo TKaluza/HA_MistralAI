@@ -34,8 +34,55 @@ _LANGUAGE_NAMES = {
     "tr": "Turkish",
     "uk": "Ukrainian",
     "vi": "Vietnamese",
+    "yue": "Cantonese",
     "zh": "Chinese",
 }
+
+
+def _unlisted(voice_id: str, slug: str, name: str, language: str) -> dict:
+    return {
+        "id": voice_id,
+        "slug": slug,
+        "name": name,
+        "type": "preset",
+        "languages": [language],
+    }
+
+
+# Presets Mistral documents (docs.mistral.ai, "Voxtral 3 voices") and accepts,
+# but leaves out of GET /v2/audio/voices. Checked on 2026-12-22, global and EU:
+# GET /v1/audio/voices/<slug> returns them, and voxtral-mini-tts-3-1 speaks them
+# (3.0 refuses at least Jonas). The ids are Mistral's own, so a chosen voice
+# stays chosen once Mistral lists it.
+UNLISTED_PRESETS = [
+    _unlisted("01a27ceb-a560-75db-bba1-3f4b393546cf", "voice_3156", "Dmitri", "ru"),
+    _unlisted("01a27ceb-a57c-7640-bc7f-3fc22c84f09c", "voice_3157", "Wouter", "nl_BE"),
+    _unlisted("01a27ceb-a595-73cc-8dc8-f5cdecfb6fd3", "voice_3158", "Jonas", "de"),
+    _unlisted("01a27ceb-a5ae-7126-bbc1-e3abb137b262", "voice_3159", "Julien", "fr"),
+    _unlisted("01a27ceb-a5c5-75a0-973e-f73f2e168e34", "voice_3160", "Willem", "nl"),
+    _unlisted("01a27ceb-a5db-7580-ab00-1a5666437bed", "voice_3161", "Baptiste", "fr"),
+    _unlisted("01a27ceb-a5ef-74cc-8f04-16670b59ae8d", "voice_3162", "Ka-Yan", "yue"),
+]
+
+
+def with_unlisted_presets(items: list[dict]) -> list[dict]:
+    """Add the presets Mistral leaves out of its list, without duplicates.
+
+    Only when the list has a Voxtral 3 preset (slug ``voice_<number>``), so an
+    account without those voices is not offered voices it cannot use.
+    """
+    if not any(
+        item.get("type") == "preset"
+        and str(item.get("slug") or "").startswith("voice_")
+        for item in items
+    ):
+        return items
+    known = {item.get("id") for item in items} | {item.get("slug") for item in items}
+    return items + [
+        voice
+        for voice in UNLISTED_PRESETS
+        if voice["id"] not in known and voice["slug"] not in known
+    ]
 
 _PRESET_SLUG = re.compile(r"^([a-z]{2})_([a-z]+)_([a-z]+)$")
 
