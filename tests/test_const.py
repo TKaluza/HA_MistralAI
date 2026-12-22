@@ -191,3 +191,10 @@ def test_default_prompt_asks_when_unclear_and_ends_with_the_question() -> None:
     # The date line stays last; Jinja placeholders are intact.
     assert prompt.endswith("{{ now().strftime('%A, %B %d, %Y') }}.")
     assert "{{ ha_name }}" in prompt
+
+
+def test_reasoning_effort_is_low_for_mistral_5_only() -> None:
+    for model in ("mistral-5-nano", "mistral-5-flash", "mistral-5-0-nano"):
+        assert C.reasoning_effort(model) == "low"
+    for model in ("ministral-8b-latest", "mistral-small-latest", "mistral-large-latest"):
+        assert C.reasoning_effort(model) is None

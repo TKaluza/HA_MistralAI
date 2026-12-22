@@ -49,6 +49,7 @@ from .const import (
     MAX_TOOL_ITERATIONS,
     WEB_SEARCH_MODE_ALWAYS,
     WEB_SEARCH_TOOL_NAME,
+    reasoning_effort,
     supports_web_search,
     web_search_model,
 )
@@ -763,6 +764,10 @@ class MistralConversationEntity(MistralEntity, ConversationEntity):
                 "temperature": temperature,
                 "stream": True,
             }
+            effort = reasoning_effort(model)
+            if effort:
+                # A voice assistant should answer fast: keep the thinking short.
+                raw_payload["reasoning_effort"] = effort
             if tools:
                 raw_payload["tools"] = tools
                 raw_payload["tool_choice"] = "auto"

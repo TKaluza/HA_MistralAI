@@ -354,6 +354,28 @@ class WebSearchModelTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self._search_model(options), "mistral-medium-latest")
 
 
+class ReasoningEffortTests(unittest.IsolatedAsyncioTestCase):
+    """Mistral 5 is asked to keep its thinking short; other models get nothing."""
+
+    async def _payload(self, model: str) -> dict:
+        entity = _entity({CONF_MODEL: model})
+        stream = AsyncMock()
+        with (
+            patch.object(entity, "_stream_and_collect", stream),
+            patch.object(conv_module.conversation, "async_get_result_from_chat_log", MagicMock()),
+        ):
+            await entity._async_converse(_user_input("turn on the light"), _ChatLog())
+        return stream.await_args.args[0]
+
+    async def test_mistral_5_gets_low(self) -> None:
+        payload = await self._payload("mistral-5-nano")
+        self.assertEqual(payload["reasoning_effort"], "low")
+
+    async def test_other_models_get_no_reasoning_effort(self) -> None:
+        payload = await self._payload("ministral-8b-latest")
+        self.assertNotIn("reasoning_effort", payload)
+
+
 class RegionalWebSearchTests(unittest.IsolatedAsyncioTestCase):
     """Web search is unavailable on a regional endpoint (#84)."""
 

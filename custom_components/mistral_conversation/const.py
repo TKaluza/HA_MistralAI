@@ -171,6 +171,21 @@ WEB_SEARCH_CONNECTOR_MODELS = [
 WEB_SEARCH_FALLBACK_MODEL = "mistral-small-latest"
 
 
+# Mistral 5 thinks before it answers. Measured against api.mistral.ai on
+# 2026-12-22 with a one-device command: about 0.9 s by default, about 0.5 s
+# with reasoning_effort "low". "none" is refused for these models (HTTP 400,
+# supported values: low, high), and the other models are left at their default.
+REASONING_EFFORT_BY_MODEL_PREFIX = {"mistral-5": "low"}
+
+
+def reasoning_effort(model: str) -> str | None:
+    """The reasoning_effort to send for chat model *model*; None sends nothing."""
+    for prefix, effort in REASONING_EFFORT_BY_MODEL_PREFIX.items():
+        if model.startswith(prefix):
+            return effort
+    return None
+
+
 def web_search_model(model: str) -> str:
     """The model that runs the web search for chat model *model*."""
     if any(model.startswith(m) for m in WEB_SEARCH_CONNECTOR_MODELS):
