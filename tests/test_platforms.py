@@ -106,7 +106,7 @@ async def test_stt_transcribes(
     assert result.text == "doe de keukenlamp aan"
     form = aioclient_mock.mock_calls[-1][2]
     fields = {options["name"]: value for options, _, value in form._fields}
-    assert fields["model"] == "voxtral-mini-transcribe-3-1"
+    assert fields["model"] == "voxtral-small-transcribe-3-1"
     if language:
         assert fields["language"] == language
     else:

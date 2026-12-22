@@ -102,7 +102,7 @@ DEFAULT_PROMPT = (
 # (Mistral 5 added December 2026):
 #   - "-latest" aliases always resolve to Mistral's current model for that
 #     name, so they track new releases automatically (e.g. mistral-large-latest
-#     now serves Mistral Large 3, ministral-8b-latest now serves the Ministral 3
+#     now serves Mistral Large 4, ministral-8b-latest now serves the Ministral 3
 #     generation). Only dated/pinned model IDs (e.g. mistral-medium-2505) go
 #     stale — avoid pinning those in this list.
 #   - "open-mistral-nemo" (Mistral Nemo 12B) is deprecated & retired per
@@ -112,12 +112,8 @@ DEFAULT_PROMPT = (
 #   - "ministral-14b-latest" (Ministral 3 14B, released December 2025) is new:
 #     the largest model in the Ministral 3 edge family, comparable in quality
 #     to the old Mistral Small 3.2 but still cheap and fast.
-#   - Free/"Experiment" tier API keys get rate-limited trial access to all
-#     models per Mistral's own docs, but Mistral does not publish which
-#     models get throttled or blocked first, or exactly how hard. In
-#     practice the pricier models (Medium, Large) are the ones most likely
-#     to hit those limits on a free-tier key — see the model dropdown in the
-#     options dialog for a per-model note.
+#   - Mistral's Free plan has no API access since November 2026, so there is no
+#     per-model free-tier note any more.
 #   - "mistral-5-nano" / "mistral-5-flash" (Mistral 5, 2026-12-17, public
 #     preview) added 2026-12-18 — function-calling and agents-conversations
 #     per docs.mistral.ai; plain IDs track 5.x, mistral-5-0-* is the pinned alias.
@@ -129,8 +125,8 @@ CHAT_MODELS = [
     "mistral-5-nano",  # Mistral 5 Nano (Dec 2026): fast & cheap MoE, 1M context
     "mistral-small-latest",  # Balanced: speed + quality (Mistral Small 4)
     "mistral-5-flash",  # Mistral 5 Flash (Dec 2026): frontier reasoning, agentic
-    "mistral-medium-latest",  # Web search capable via Conversations API; pricier — often rate-limited on free-tier keys
-    "mistral-large-latest",  # Most capable, best for complex reasoning; pricier — often rate-limited on free-tier keys
+    "mistral-medium-latest",  # Web search capable via Conversations API; pricier
+    "mistral-large-latest",  # Most capable, best for complex reasoning; pricier
 ]
 
 # Models that support the Agents/Conversations API (required for web search)
@@ -208,7 +204,10 @@ def web_search_model(model: str) -> str:
 # ---------------------------------------------------------------------------
 # Voxtral 3.1 (released 2026-12-21). Checked against api.mistral.ai and
 # api.eu.mistral.ai on 2026-12-22: same request and response shapes as 3.0.
-STT_MODEL = "voxtral-mini-transcribe-3-1"
+# Batch uses Mistral's most accurate transcription model. In a live test it took
+# about 0.2-0.3 s longer per command than voxtral-mini-transcribe-3-1. There is
+# no realtime version of Small, so streaming uses Mini.
+STT_MODEL = "voxtral-small-transcribe-3-1"
 STT_REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-1"
 # Mistral accepts up to 100 context-bias terms per transcription.
 STT_CONTEXT_BIAS_MAX = 100

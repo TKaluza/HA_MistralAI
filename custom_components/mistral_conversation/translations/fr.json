@@ -48,12 +48,12 @@
     "step": {
       "init": {
         "title": "Paramètres de Mistral AI Conversation",
-        "description": "Choisissez d'abord le modèle. L'étape suivante affiche les paramètres de ce modèle ; la recherche web n'est proposée que pour les modèles qui la prennent en charge (Mistral Small, Medium et Large).",
+        "description": "Choisissez d'abord le modèle. L'étape suivante affiche les paramètres de ce modèle ; la recherche web n'est proposée que pour les modèles qui la prennent en charge (Mistral 5 Nano et Flash, Mistral Small, Medium et Large).",
         "data": {
           "model": "Modèle d'IA"
         },
         "data_description": {
-          "model": "Quel modèle Mistral utiliser. Ministral-8b est recommandé pour les commandes de domotique : rapide, économique et excellent pour le suivi d'instructions. Ministral-14b est nouveau (déc. 2025) et le plus performant des petits modèles « edge ». Remarque : avec une clé API gratuite/Experiment, ce sont surtout les modèles plus coûteux (Medium, Large) qui risquent le plus d'être limités en débit — voir la note pour chaque modèle ci-dessous."
+          "model": "Quel modèle Mistral utiliser. Mistral 5 Nano est le modèle par défaut : rapide, économique et capable de chercher sur le web. Ministral 8B est l'alternative rapide pour les commandes simples. Medium et Large sont plus performants, mais plus chers."
         }
       },
       "settings": {
@@ -73,7 +73,7 @@
         },
         "data_description": {
           "prompt": "Instructions pour l'IA. Supporte les modèles Jinja2 — par exemple, le nom de l'instance HA via ha_name, ou la date actuelle via now(). Voir le README pour la liste complète des variables.",
-          "llm_hass_api": "Sélectionnez quelles APIs Home Assistant l'IA peut utiliser pour contrôler vos périphériques. 'Assist' présente les mêmes entités que l'assistant vocal inclus dans HA.",
+          "llm_hass_api": "Sélectionnez quelles APIs Home Assistant l'IA peut utiliser pour contrôler vos périphériques. « Device control » (« Assist » dans les anciennes versions de Home Assistant) n'accède qu'aux entités exposées à l'assistant vocal et suffit pour les commandes vocales.",
           "temperature": "0 = déterministe, 1 = créatif. Plage de Mistral : 0.0–1.0.",
           "max_tokens": "Longueur maximum de la réponse de l'IA en tokens.",
           "web_search": "Quand activé, l'IA peut chercher sur internet pour des informations à jour. Utilise l'API Agents de Mistral (beta). Requiert un modèle qui prend en charge les agents (mistral-5-nano, mistral-5-flash, mistral-small-latest, mistral-medium-latest ou mistral-large-latest).",
@@ -81,7 +81,7 @@
           "web_search_trigger": "Facultatif. Phrases séparées par des virgules, par exemple « recherche, cherche en ligne, google ». Si renseigné, cela prime sur le mode de routage : seules les commandes commençant par l'une de ces phrases lancent une recherche web (la phrase est retirée de la requête) ; toutes les autres ne recherchent jamais. Laissez vide pour laisser le mode de routage décider.",
           "tts_mode": "Streaming : faible latence avec WAV en SSE et pipelining par phrase. Batch : une seule requête mp3, latence plus élevée mais réponses plus petites bien mises en cache. Le service tts.speak utilise toujours le mode batch.",
           "tts_gain_db": "Augmente le volume des réponses parlées. 0 = inchangé. À utiliser si la voix de Mistral est trop faible par rapport aux autres voix. Les passages forts sont limités en douceur ; des valeurs très élevées peuvent donc sonner écrasées.",
-          "stt_mode": "Batch : l'enregistrement est envoyé une fois que vous avez fini de parler (Voxtral Mini Transcribe 3). Streaming : l'audio est envoyé pendant que vous parlez (Voxtral Realtime 3) ; la réponse commence plus tôt, pour environ le double du prix par minute. Si le streaming échoue, l'enregistrement est envoyé en mode batch.",
+          "stt_mode": "Batch : l'enregistrement est envoyé une fois que vous avez fini de parler (Voxtral Small Transcribe 3.1, le modèle le plus précis). Streaming : l'audio est envoyé pendant que vous parlez (Voxtral Mini Transcribe Realtime 3.1) ; la réponse commence plus tôt, pour environ le double du prix par minute. Si le streaming échoue, l'enregistrement est envoyé en mode batch.",
           "stt_context_bias": "Envoie avec chaque enregistrement les mots des noms de vos pièces et des appareils exposés à Assist (100 au maximum), pour que Voxtral les reconnaisse mieux. Désactivez cette option si la reconnaissance se dégrade."
         }
       }
@@ -108,14 +108,14 @@
     },
     "model": {
       "options": {
-        "ministral-3b-latest": "Ministral 3B — le plus rapide et le moins cher (niveau gratuit)",
-        "ministral-8b-latest": "Ministral 8B — recommandé pour la domotique (niveau gratuit)",
-        "ministral-14b-latest": "Ministral 14B — nouveau, le petit modèle le plus performant (niveau gratuit)",
-        "mistral-5-nano": "Mistral 5 Nano — MoE rapide et économe (6,7 B actifs), contexte 1M, recherche web possible",
-        "mistral-small-latest": "Mistral Small — équilibre vitesse/qualité (niveau gratuit)",
+        "ministral-3b-latest": "Ministral 3B — le plus rapide et le moins cher",
+        "ministral-8b-latest": "Ministral 8B — rapide, pour les commandes simples",
+        "ministral-14b-latest": "Ministral 14B — le petit modèle le plus performant",
+        "mistral-5-nano": "Mistral 5 Nano — par défaut, MoE rapide et économe (6,7 B actifs), contexte 1M, recherche web possible",
+        "mistral-small-latest": "Mistral Small — équilibre vitesse/qualité",
         "mistral-5-flash": "Mistral 5 Flash — MoE à raisonnement de pointe (24 B actifs), agentique, recherche web possible",
-        "mistral-medium-latest": "Mistral Medium — recherche web possible ; ⚠️ niveau payant, souvent limité en débit avec une clé gratuite",
-        "mistral-large-latest": "Mistral Large — le plus performant ; ⚠️ niveau payant, souvent limité en débit avec une clé gratuite"
+        "mistral-medium-latest": "Mistral Medium — recherche web possible, plus cher",
+        "mistral-large-latest": "Mistral Large — le plus performant, recherche web possible, plus cher"
       }
     },
     "api_region": {

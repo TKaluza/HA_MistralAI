@@ -386,7 +386,7 @@ A `stt.mistral_ai_stt_voxtral` entity is registered automatically.
 
 | Property | Value |
 |---|---|
-| Model | `voxtral-mini-transcribe-3-1` (batch), `voxtral-mini-transcribe-realtime-3-1` (streaming) |
+| Model | `voxtral-small-transcribe-3-1` (batch), `voxtral-mini-transcribe-realtime-3-1` (streaming) |
 | Supported format | WAV (16-bit, 16 kHz, mono PCM) |
 | Languages offered in HA | Arabic, Chinese, Dutch, English, French, German, Hindi, Italian, Japanese, Korean, Portuguese, Russian, Spanish (auto-detect when none is chosen) |
 | Pricing | See [Mistral's current pricing](https://docs.mistral.ai/inference/pricing) |
@@ -395,7 +395,7 @@ A `stt.mistral_ai_stt_voxtral` entity is registered automatically.
 
 In the integration's options, **Speech-to-text mode** chooses how the recording reaches Mistral:
 
-- **Batch** (default): the recording is sent after you stop speaking.
+- **Batch** (default): the recording is sent after you stop speaking. This uses Voxtral Small Transcribe 3.1, Mistral's most accurate model.
 - **Streaming**: the audio is sent while you speak, so the answer starts sooner. It costs about twice as much per minute (Voxtral Realtime). If streaming fails, the recording is sent the batch way, so the command is not lost.
 
 Home Assistant only shows the final text; it has no live transcript.
@@ -492,7 +492,7 @@ A playground that works in Studio and normal values on the Limits page do not pr
 **Q: STT or TTS fails after upgrading to Voxtral 3.**
 A: Check the Home Assistant log for the HTTP status and the request URL (for
 speech generation it also names the voice), and confirm that your Mistral API key
-has access to `voxtral-mini-transcribe-3-1`
+has access to `voxtral-small-transcribe-3-1`
 and `voxtral-mini-tts-3-1`. The integration does not automatically fall back to
 Voxtral 2. If voice loading failed, press **Refresh voices** after resolving the
 connection or account access issue.
@@ -507,7 +507,7 @@ A: Check the HA logs for the full error body. A common cause is an invalid model
 A: Now that Mistral has a TTS model, yes. Please refer to Text-to-speech (TTS) section for details.
 
 **Q: How much does it cost?**
-A: With `ministral-8b-latest` and typical home use, expect less than €1–2 per month. Voxtral STT adds ~€0.003/minute. See [mistral.ai/pricing](https://mistral.ai/pricing/).
+A: With `mistral-5-nano` or `ministral-8b-latest` and typical home use, expect less than €1–2 per month. Speech recognition adds about $0.004 per minute (batch) or $0.008 per minute (streaming). See [mistral.ai/pricing](https://mistral.ai/pricing/).
 
 **Q: Does continue conversation work on all satellites?**
 A: It requires a satellite that supports the `assist_satellite` integration and `start_conversation`. It has been tested with ESPHome voice satellites. Behaviour on other devices may vary.

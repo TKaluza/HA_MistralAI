@@ -11,7 +11,7 @@ audio: well under one cent.
 
 What it answers, one line each:
 
-* does ``voxtral-mini-transcribe-3-1`` accept our batch upload?
+* does ``voxtral-small-transcribe-3-1`` accept our batch upload?
 * which context-bias form field shape is accepted (one field per term, or one
   comma-separated field)?
 * does ``voxtral-mini-transcribe-realtime-3-1`` accept the session the
@@ -41,7 +41,7 @@ BASES = {
     "eu": "https://api.eu.mistral.ai/v1",
     "us": "https://api.us.mistral.ai/v1",
 }
-BATCH_MODEL = "voxtral-mini-transcribe-3-1"
+BATCH_MODEL = "voxtral-small-transcribe-3-1"
 REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-1"
 TTS_MODEL = "voxtral-mini-tts-3-1"
 TTS_VOICE = "en_paul_neutral"

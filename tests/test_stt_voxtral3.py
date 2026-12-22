@@ -172,7 +172,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.text, "batch text")
         self.assertEqual(calls.models, [])
         fields = dict(calls.forms[0])
-        self.assertEqual(fields["model"], "voxtral-mini-transcribe-3-1")
+        self.assertEqual(fields["model"], "voxtral-small-transcribe-3-1")
         self.assertEqual(fields["language"], "nl")
 
     async def test_refused_connection_falls_back_to_batch(self) -> None:

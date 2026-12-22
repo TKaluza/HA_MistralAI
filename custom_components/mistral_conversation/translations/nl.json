@@ -48,12 +48,12 @@
     "step": {
       "init": {
         "title": "Mistral AI Conversation instellingen",
-        "description": "Kies eerst het model. De volgende stap toont de instellingen voor dat model; zoeken op het web is alleen beschikbaar bij modellen die dat ondersteunen (Mistral Small, Medium en Large).",
+        "description": "Kies eerst het model. De volgende stap toont de instellingen voor dat model; zoeken op het web is alleen beschikbaar bij modellen die dat ondersteunen (Mistral 5 Nano en Flash, Mistral Small, Medium en Large).",
         "data": {
           "model": "AI-model"
         },
         "data_description": {
-          "model": "Welk Mistral-model wordt gebruikt. Ministral-8b is aanbevolen voor home automation: snel, goedkoop en sterk in opdrachten uitvoeren. Ministral-14b is nieuw (dec. 2025) en het sterkste van de kleine edge-modellen. Let op: met een gratis/Experiment-API-key lopen vooral de duurdere modellen (Medium, Large) het snelst tegen rate limits aan — zie de opmerking per model hieronder."
+          "model": "Welk Mistral-model wordt gebruikt. Mistral 5 Nano is de standaard: snel, goedkoop en kan op het web zoeken. Ministral 8B is het snelle alternatief voor eenvoudige opdrachten. Medium en Large kunnen meer, maar kosten meer."
         }
       },
       "settings": {
@@ -73,7 +73,7 @@
         },
         "data_description": {
           "prompt": "Instructies voor de AI. Ondersteunt Jinja2 templates — bijvoorbeeld de HA-instantienaam via ha_name, of de huidige datum via now(). Zie de README voor de volledige lijst met variabelen.",
-          "llm_hass_api": "Selecteer welke Home Assistant API de AI mag gebruiken om apparaten te bedienen. 'Assist' stelt dezelfde entiteiten beschikbaar als de ingebouwde spraakassistent.",
+          "llm_hass_api": "Selecteer welke Home Assistant API de AI mag gebruiken om apparaten te bedienen. 'Device control' (in oudere versies van Home Assistant 'Assist') bereikt alleen de entiteiten die voor de spraakassistent beschikbaar zijn en is genoeg voor spraakopdrachten.",
           "temperature": "0 = deterministisch, 1 = creatief. Mistral bereik: 0.0–1.0.",
           "max_tokens": "Maximale lengte van het AI-antwoord in tokens.",
           "web_search": "Als ingeschakeld kan de AI het web doorzoeken voor actuele informatie. Gebruikt Mistral's Conversations API (beta). Vereist een model dat agents ondersteunt (mistral-5-nano, mistral-5-flash, mistral-small-latest, mistral-medium-latest of mistral-large-latest).",
@@ -81,7 +81,7 @@
           "web_search_trigger": "Optioneel. Door komma's gescheiden zinnen, bijvoorbeeld 'zoek op, zoek online, google'. Als dit is ingevuld, gaat dit vóór de routering: alleen opdrachten die met zo'n zin beginnen zoeken op het web (de zin zelf wordt uit de zoekopdracht gehaald), alle andere opdrachten zoeken nooit. Laat leeg om de routering te laten beslissen.",
           "tts_mode": "Streaming: lage latentie via SSE WAV met pipelining per zin. Batch: één enkele mp3-aanvraag, hogere latentie maar kleinere antwoorden cachen goed. De tts.speak service gebruikt altijd batch.",
           "tts_gain_db": "Verhoog het volume van gesproken antwoorden. 0 = ongewijzigd. Gebruik dit als de stem van Mistral te zacht is naast andere stemmen. Luide delen worden zacht begrensd, dus zeer hoge waarden kunnen samengedrukt klinken.",
-          "stt_mode": "Batch: de opname wordt verstuurd nadat je bent uitgesproken (Voxtral Mini Transcribe 3). Streaming: het geluid wordt verstuurd terwijl je spreekt (Voxtral Realtime 3), zodat het antwoord eerder begint, voor ongeveer het dubbele van de prijs per minuut. Als streaming mislukt, wordt de opname alsnog op de batch-manier verstuurd.",
+          "stt_mode": "Batch: de opname wordt verstuurd nadat je bent uitgesproken (Voxtral Small Transcribe 3.1, het nauwkeurigste model). Streaming: het geluid wordt verstuurd terwijl je spreekt (Voxtral Mini Transcribe Realtime 3.1), zodat het antwoord eerder begint, voor ongeveer het dubbele van de prijs per minuut. Als streaming mislukt, wordt de opname alsnog op de batch-manier verstuurd.",
           "stt_context_bias": "Stuurt de woorden uit je ruimtenamen en de namen van apparaten die voor Assist beschikbaar zijn mee met elke opname (maximaal 100), zodat Voxtral ze beter herkent. Zet dit uit als de herkenning slechter wordt."
         }
       }
@@ -108,14 +108,14 @@
     },
     "model": {
       "options": {
-        "ministral-3b-latest": "Ministral 3B — snelst & goedkoopst, simpele opdrachten (gratis tier)",
-        "ministral-8b-latest": "Ministral 8B — aanbevolen voor HA (gratis tier)",
-        "ministral-14b-latest": "Ministral 14B — nieuw, sterkste kleine model (gratis tier)",
-        "mistral-5-nano": "Mistral 5 Nano — snelle & goedkope MoE (6,7B actief), 1M context, websearch mogelijk",
-        "mistral-small-latest": "Mistral Small — balans snelheid/kwaliteit (gratis tier)",
+        "ministral-3b-latest": "Ministral 3B — snelst & goedkoopst, simpele opdrachten",
+        "ministral-8b-latest": "Ministral 8B — snel, voor eenvoudige opdrachten",
+        "ministral-14b-latest": "Ministral 14B — sterkste kleine model",
+        "mistral-5-nano": "Mistral 5 Nano — standaard, snelle & goedkope MoE (6,7B actief), 1M context, websearch mogelijk",
+        "mistral-small-latest": "Mistral Small — balans snelheid/kwaliteit",
         "mistral-5-flash": "Mistral 5 Flash — frontier-redenering MoE (24B actief), agentisch, websearch mogelijk",
-        "mistral-medium-latest": "Mistral Medium — websearch mogelijk; ⚠️ betaalde tier, vaak rate-limited op gratis API-keys",
-        "mistral-large-latest": "Mistral Large — meest capabel; ⚠️ betaalde tier, vaak rate-limited op gratis API-keys"
+        "mistral-medium-latest": "Mistral Medium — websearch mogelijk, duurder",
+        "mistral-large-latest": "Mistral Large — meest capabel, websearch mogelijk, duurder"
       }
     },
     "api_region": {
