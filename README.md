@@ -278,8 +278,9 @@ There is no option for this: Home Assistant core decides. When a reply ends in a
 Web search is only available through Mistral's **Conversations API**, which is a separate,
 slower endpoint than the regular chat completions call and **cannot carry Home
 Assistant tools**. A turn answered by the Conversations API therefore cannot control
-your devices. Requires a model that supports Mistral's built-in web search (`mistral-5-nano`, `mistral-5-flash`,
-`mistral-small-latest`, `mistral-medium-latest` or `mistral-large-latest`).
+your devices. Offered for `mistral-5-nano`, `mistral-5-flash`, `mistral-small-latest`, `mistral-medium-latest` and
+`mistral-large-latest`. Mistral does not run its built-in web search on the Mistral 5 models, so with those
+the search itself is done by `mistral-small-latest`.
 
 **Web search routing** controls when that endpoint is used:
 

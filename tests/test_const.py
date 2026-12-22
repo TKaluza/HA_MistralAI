@@ -173,3 +173,11 @@ def test_web_search_is_unavailable_on_regional_endpoints() -> None:
             "mistral-5-flash",
         ):
             assert not C.supports_web_search(model, region)
+
+
+def test_web_search_model_falls_back_for_models_without_connectors() -> None:
+    """Mistral 5 refuses the built-in web search; Mistral Small runs it instead."""
+    for model in ("mistral-small-latest", "mistral-medium-latest", "mistral-large-latest"):
+        assert C.web_search_model(model) == model
+    for model in ("mistral-5-nano", "mistral-5-flash", "mistral-5-0-nano"):
+        assert C.web_search_model(model) == "mistral-small-latest"

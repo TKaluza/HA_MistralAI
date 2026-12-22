@@ -146,6 +146,28 @@ def supports_web_search(model: str, region: str | None = None) -> bool:
         return False
     return any(model.startswith(m) for m in AGENT_CAPABLE_MODELS)
 
+
+# Verified against api.mistral.ai on 2026-12-22: POST /v1/conversations with the
+# web_search tool is refused for the Mistral 5 models ("Model mistral-5-nano
+# currently does not support builtin connectors", HTTP 400, code 3004), while
+# Mistral Small, Medium and Large run it. So when the chat model cannot run the
+# search itself, the search request is sent to WEB_SEARCH_FALLBACK_MODEL; the
+# chat model still decides when to search and still writes the spoken answer
+# in the "let the model decide" mode.
+WEB_SEARCH_CONNECTOR_MODELS = [
+    "mistral-small-latest",
+    "mistral-medium-latest",
+    "mistral-large-latest",
+]
+WEB_SEARCH_FALLBACK_MODEL = "mistral-small-latest"
+
+
+def web_search_model(model: str) -> str:
+    """The model that runs the web search for chat model *model*."""
+    if any(model.startswith(m) for m in WEB_SEARCH_CONNECTOR_MODELS):
+        return model
+    return WEB_SEARCH_FALLBACK_MODEL
+
 # ---------------------------------------------------------------------------
 # STT
 # ---------------------------------------------------------------------------

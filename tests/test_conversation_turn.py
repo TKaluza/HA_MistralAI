@@ -330,6 +330,30 @@ class ModelSearchMessageTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("No results were returned.", messages[-1]["content"])
 
 
+class WebSearchModelTests(unittest.IsolatedAsyncioTestCase):
+    """Mistral 5 cannot run the built-in web search; Mistral Small does it."""
+
+    async def _search_model(self, options: dict) -> str:
+        entity = _entity(options)
+        search = AsyncMock(return_value="Sunny.")
+        with (
+            patch.object(entity, "_conversations_chat", search),
+            patch.object(entity, "_stream_and_collect", AsyncMock()),
+            patch.object(conv_module.conversation, "async_get_result_from_chat_log", MagicMock()),
+        ):
+            await entity._async_converse(_user_input("weather"), _ChatLog())
+        search.assert_awaited_once()
+        return search.await_args.kwargs["model"]
+
+    async def test_mistral_5_searches_with_the_fallback_model(self) -> None:
+        options = {**WEB_SEARCH_ALWAYS, CONF_MODEL: "mistral-5-nano"}
+        self.assertEqual(await self._search_model(options), "mistral-small-latest")
+
+    async def test_a_connector_model_searches_itself(self) -> None:
+        options = {**WEB_SEARCH_ALWAYS, CONF_MODEL: "mistral-medium-latest"}
+        self.assertEqual(await self._search_model(options), "mistral-medium-latest")
+
+
 class RegionalWebSearchTests(unittest.IsolatedAsyncioTestCase):
     """Web search is unavailable on a regional endpoint (#84)."""
 

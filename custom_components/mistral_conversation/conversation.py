@@ -50,6 +50,7 @@ from .const import (
     WEB_SEARCH_MODE_ALWAYS,
     WEB_SEARCH_TOOL_NAME,
     supports_web_search,
+    web_search_model,
 )
 from .entity import CONVERSATION_DEVICE, MistralEntity
 
@@ -719,7 +720,7 @@ class MistralConversationEntity(MistralEntity, ConversationEntity):
             else:
                 try:
                     ws_reply = await self._conversations_chat(
-                        model=model,
+                        model=web_search_model(model),
                         user_text=search_text,
                         language=user_input.language,
                         conv_id=chat_log.conversation_id,
@@ -798,7 +799,7 @@ class MistralConversationEntity(MistralEntity, ConversationEntity):
                 results: str | None
                 try:
                     results = await self._conversations_chat(
-                        model=model,
+                        model=web_search_model(model),
                         user_text=query,
                         language=user_input.language,
                         # Stateless: the chat log already holds the history and

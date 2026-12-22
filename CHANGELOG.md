@@ -6,6 +6,7 @@ Versions before 2026.05 used `vX.Y.Z` numbering; from 2026.05 on the format is `
 
 
 ### Unreleased
+- **Fixed:** web search with Mistral 5 Nano or Flash failed, because Mistral refuses its built-in web search for those models (HTTP 400, "does not support builtin connectors"). The search itself is now done by `mistral-small-latest`; the chosen model still decides when to search and gives the answer.
 - **Changed:** new installations use Mistral 5 Nano (`mistral-5-nano`) as the conversation model instead of `ministral-8b-latest`. An installation where a model was chosen in the options keeps that model; one that never opened the options moves to Mistral 5 Nano. If the account or region does not offer it, the *retired model* repair suggests another model.
 - **Added:** text-to-speech can now be chosen for 12 more languages: Catalan, Chinese, Hungarian, Japanese, Korean, Norwegian, Polish, Romanian, Russian, Turkish, Ukrainian and Vietnamese.
 - **Added:** *Speech-to-text mode* option. *Batch* (the default) sends the recording after you stop speaking, as before. *Streaming* sends the audio to Voxtral Realtime 3 while you speak, so the answer starts sooner; it costs about twice as much per minute. If streaming fails, the recording is sent the batch way, so the command is not lost.
