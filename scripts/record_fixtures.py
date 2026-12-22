@@ -84,7 +84,7 @@ def main() -> int:
     }
     save("conversation_web_search.json", call("POST", "/conversations", conv))
 
-    speech = {"model": "voxtral-mini-tts-3-0", "input": "Test.", "voice_id": "en_paul_neutral"}
+    speech = {"model": "voxtral-mini-tts-3-1", "input": "Test.", "voice_id": "en_paul_neutral"}
     save(
         "tts_stream.sse",
         call("POST", "/audio/speech", {**speech, "response_format": "wav", "stream": True}),

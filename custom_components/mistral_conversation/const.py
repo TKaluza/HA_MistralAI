@@ -206,20 +206,21 @@ def web_search_model(model: str) -> str:
 # ---------------------------------------------------------------------------
 # STT
 # ---------------------------------------------------------------------------
-# Voxtral 3 (https://mistral.ai/news/voxtral-3/).
-STT_MODEL = "voxtral-mini-transcribe-3-0"
-STT_REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-0"
+# Voxtral 3.1 (released 2026-12-21). Checked against api.mistral.ai and
+# api.eu.mistral.ai on 2026-12-22: same request and response shapes as 3.0.
+STT_MODEL = "voxtral-mini-transcribe-3-1"
+STT_REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-1"
 # Mistral accepts up to 100 context-bias terms per transcription.
 STT_CONTEXT_BIAS_MAX = 100
 
 # ---------------------------------------------------------------------------
 # TTS
 # ---------------------------------------------------------------------------
-# Voxtral TTS 3. Verified against api.mistral.ai (2026-11): it accepts both the
+# Voxtral TTS 3.1. Verified against api.mistral.ai (2026-12): it accepts both the
 # old preset slugs (en_paul_neutral) and the voice ids from /v1/audio/voices,
 # while voxtral-mini-tts-2603 rejects most of the listed voices ("voice is not
 # supported for speech v1"). Request and response shapes are unchanged.
-TTS_MODEL = "voxtral-mini-tts-3-0"
+TTS_MODEL = "voxtral-mini-tts-3-1"
 
 # Languages offered for Voxtral TTS: the nine of the previous model plus every
 # language Mistral ships a Voxtral 3 preset voice for. This is about the words

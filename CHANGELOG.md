@@ -6,6 +6,7 @@ Versions before 2026.05 used `vX.Y.Z` numbering; from 2026.05 on the format is `
 
 
 ### Unreleased
+- **Changed:** speech recognition (batch and streaming) and speech generation now use Voxtral 3.1 (`voxtral-mini-transcribe-3-1`, `voxtral-mini-transcribe-realtime-3-1`, `voxtral-mini-tts-3-1`), released by Mistral on 2026-12-21. Requests, responses and existing voice selections are unchanged.
 - **Fixed:** every request to Mistral 5 Nano or Flash failed with "Mistral returned an error (HTTP 400)", because Mistral refuses a temperature for these models. The temperature is no longer sent to them (conversation and AI Task), and the temperature slider is hidden when one of them is chosen.
 - **Changed:** with Mistral 5 Nano or Flash the assistant now asks Mistral to keep its thinking short (`reasoning_effort: low`), so commands are answered faster (measured: about 0.5 s instead of 0.9 s for a simple command). Other models are unchanged. AI Task requests are unchanged too.
 - **Changed:** the default instructions now tell the assistant to ask one short question when a command is unclear, to end such a reply with the question (Home Assistant keeps the microphone open only after a question mark), not to add a question after a finished command, and to read speech-recognition mistakes as the device or room they sound like. Installations with their own instructions are not changed.

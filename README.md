@@ -169,7 +169,7 @@ PowerShell (paste as one block):
 
 ```powershell
 $key = "YOUR_API_KEY"; $voice = "YOUR_VOICE_ID"
-$body = @{ model = "voxtral-mini-tts-3-0"; input = "Hello"; voice_id = $voice; response_format = "mp3" } | ConvertTo-Json
+$body = @{ model = "voxtral-mini-tts-3-1"; input = "Hello"; voice_id = $voice; response_format = "mp3" } | ConvertTo-Json
 try { $r = Invoke-WebRequest -UseBasicParsing -Uri "https://api.mistral.ai/v1/audio/speech" -Method Post -Headers @{ Authorization = "Bearer $key" } -ContentType "application/json" -Body $body; Write-Host "OK ($($r.RawContentLength) bytes)" -ForegroundColor Green } catch { Write-Host "HTTP $([int]$_.Exception.Response.StatusCode)" -ForegroundColor Red; Write-Host $_.ErrorDetails.Message }
 ```
 
@@ -178,7 +178,7 @@ Linux / macOS:
 ```bash
 curl -s -o /dev/null -w "HTTP %{http_code}\n" https://api.mistral.ai/v1/audio/speech \
   -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" \
-  -d '{"model":"voxtral-mini-tts-3-0","input":"Hello","voice_id":"YOUR_VOICE_ID","response_format":"mp3"}'
+  -d '{"model":"voxtral-mini-tts-3-1","input":"Hello","voice_id":"YOUR_VOICE_ID","response_format":"mp3"}'
 ```
 
 `HTTP 200` / `OK` means the key works. A `429` with code `1300` means API access is still off.
@@ -386,7 +386,7 @@ A `stt.mistral_ai_stt_voxtral` entity is registered automatically.
 
 | Property | Value |
 |---|---|
-| Model | `voxtral-mini-transcribe-3-0` (batch), `voxtral-mini-transcribe-realtime-3-0` (streaming) |
+| Model | `voxtral-mini-transcribe-3-1` (batch), `voxtral-mini-transcribe-realtime-3-1` (streaming) |
 | Supported format | WAV (16-bit, 16 kHz, mono PCM) |
 | Languages offered in HA | Arabic, Chinese, Dutch, English, French, German, Hindi, Italian, Japanese, Korean, Portuguese, Russian, Spanish (auto-detect when none is chosen) |
 | Pricing | See [Mistral's current pricing](https://docs.mistral.ai/inference/pricing) |
@@ -437,7 +437,7 @@ Selectable via **Settings → Devices & Services → Mistral AI Conversation →
 
 | Property | Value |
 |---|---|
-| Model | Voxtral TTS 3 (`voxtral-mini-tts-3-0`) |
+| Model | Voxtral TTS 3.1 (`voxtral-mini-tts-3-1`) |
 | Stream container | WAV (24 kHz, 16-bit, mono PCM) |
 | Batch container | MP3 (base64-wrapped JSON response) |
 | Languages offered in HA | Arabic, Catalan, Chinese, Dutch, English, French, German, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Romanian, Russian, Spanish, Turkish, Ukrainian, Vietnamese |
@@ -492,8 +492,8 @@ A playground that works in Studio and normal values on the Limits page do not pr
 **Q: STT or TTS fails after upgrading to Voxtral 3.**
 A: Check the Home Assistant log for the HTTP status and the request URL (for
 speech generation it also names the voice), and confirm that your Mistral API key
-has access to `voxtral-mini-transcribe-3-0`
-and `voxtral-mini-tts-3-0`. The integration does not automatically fall back to
+has access to `voxtral-mini-transcribe-3-1`
+and `voxtral-mini-tts-3-1`. The integration does not automatically fall back to
 Voxtral 2. If voice loading failed, press **Refresh voices** after resolving the
 connection or account access issue.
 

@@ -147,7 +147,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
             result = await entity.async_process_audio_stream(META, _audio())
         self.assertEqual(result.result, stt.SpeechResultState.SUCCESS)
         self.assertEqual(result.text, "doe de keukenlamp aan")
-        self.assertEqual(calls.models, ["voxtral-mini-transcribe-realtime-3-0"])
+        self.assertEqual(calls.models, ["voxtral-mini-transcribe-realtime-3-1"])
         self.assertEqual(calls.forms, [])  # no batch upload
         self.assertEqual(
             ws.sent[0],
@@ -172,7 +172,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.text, "batch text")
         self.assertEqual(calls.models, [])
         fields = dict(calls.forms[0])
-        self.assertEqual(fields["model"], "voxtral-mini-transcribe-3-0")
+        self.assertEqual(fields["model"], "voxtral-mini-transcribe-3-1")
         self.assertEqual(fields["language"], "nl")
 
     async def test_refused_connection_falls_back_to_batch(self) -> None:

@@ -68,7 +68,7 @@ async def test_tts_batch_returns_mp3(
     assert extension == "mp3"
     assert data.startswith(b"ID3")
     assert aioclient_mock.mock_calls[-1][2] == {
-        "model": "voxtral-mini-tts-3-0",
+        "model": "voxtral-mini-tts-3-1",
         "input": "Test.",
         "voice_id": "en_paul_neutral",
         "response_format": "mp3",
@@ -106,7 +106,7 @@ async def test_stt_transcribes(
     assert result.text == "doe de keukenlamp aan"
     form = aioclient_mock.mock_calls[-1][2]
     fields = {options["name"]: value for options, _, value in form._fields}
-    assert fields["model"] == "voxtral-mini-transcribe-3-0"
+    assert fields["model"] == "voxtral-mini-transcribe-3-1"
     if language:
         assert fields["language"] == language
     else:
@@ -257,7 +257,7 @@ async def test_tts_stream_returns_wav(
     assert audio.startswith(b"RIFF")
     assert len(audio) == 44 + 480
     assert aioclient_mock.mock_calls[-1][2] == {
-        "model": "voxtral-mini-tts-3-0",
+        "model": "voxtral-mini-tts-3-1",
         "input": "Dit is de eerste zin van het antwoord.",
         "voice_id": "en_paul_neutral",
         "response_format": "wav",

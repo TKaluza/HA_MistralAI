@@ -11,10 +11,10 @@ audio: well under one cent.
 
 What it answers, one line each:
 
-* does ``voxtral-mini-transcribe-3-0`` accept our batch upload?
+* does ``voxtral-mini-transcribe-3-1`` accept our batch upload?
 * which context-bias form field shape is accepted (one field per term, or one
   comma-separated field)?
-* does ``voxtral-mini-transcribe-realtime-3-0`` accept the session the
+* does ``voxtral-mini-transcribe-realtime-3-1`` accept the session the
   integration sends (16 kHz PCM, language, context bias), and how long after
   the last audio chunk does the final text arrive?
 """
@@ -41,9 +41,9 @@ BASES = {
     "eu": "https://api.eu.mistral.ai/v1",
     "us": "https://api.us.mistral.ai/v1",
 }
-BATCH_MODEL = "voxtral-mini-transcribe-3-0"
-REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-0"
-TTS_MODEL = "voxtral-mini-tts-3-0"
+BATCH_MODEL = "voxtral-mini-transcribe-3-1"
+REALTIME_MODEL = "voxtral-mini-transcribe-realtime-3-1"
+TTS_MODEL = "voxtral-mini-tts-3-1"
 TTS_VOICE = "en_paul_neutral"
 SENTENCE = "Schalte die Küchenlampe im Wohnzimmer ein."
 LANGUAGE = "de"

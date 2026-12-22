@@ -58,7 +58,7 @@ class TtsConfigurationTests(unittest.TestCase):
         )
 
     def test_tts_model_is_voxtral_3(self) -> None:
-        self.assertEqual(C.TTS_MODEL, "voxtral-mini-tts-3-0")
+        self.assertEqual(C.TTS_MODEL, "voxtral-mini-tts-3-1")
 
     def test_tts_languages_unique(self) -> None:
         self.assertEqual(len(C.TTS_LANGUAGES), len(set(C.TTS_LANGUAGES)))
