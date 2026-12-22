@@ -31,9 +31,9 @@ MODELS = json.loads(load_fixture("models.json"))["data"]
         ("ministral-8b-2410", "ministral-8b-latest"),
         # rule 2: first recommended model of the same family
         ("ministral-9b-latest", "ministral-8b-latest"),
-        ("mistral-tiny-2312", "mistral-small-latest"),
+        ("mistral-tiny-2312", "mistral-5-nano"),
         # rule 3: the default model
-        ("open-mistral-nemo", "ministral-8b-latest"),
+        ("open-mistral-nemo", "mistral-5-nano"),
     ],
 )
 def test_suggest_replacement(model: str, expected: str) -> None:
@@ -60,7 +60,7 @@ async def test_retired_model_creates_issue_and_available_model_clears_it(
     assert issue.is_fixable
     assert issue.translation_placeholders == {
         "model": "open-mistral-nemo",
-        "replacement": "ministral-8b-latest",
+        "replacement": "mistral-5-nano",
     }
 
     await _set_model(hass, entry, "ministral-14b-latest")
@@ -78,7 +78,9 @@ async def test_check_runs_in_the_background_at_setup(
     )
     assert await async_setup_component(hass, "homeassistant", {})
     aioclient_mock.get(f"{BASE}/models", text=load_fixture("models.json"))
-    aioclient_mock.get(f"{BASE}/audio/voices", text=load_fixture("voices.json"))
+    aioclient_mock.get(
+        "https://api.mistral.ai/v2/audio/voices", text=load_fixture("voices.json")
+    )
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert _issue(hass, mock_config_entry) is not None
@@ -136,13 +138,13 @@ async def test_fix_flow_applies_replacement_and_clears_issue(
     assert result["step_id"] == "confirm"
     assert result["description_placeholders"] == {
         "model": "open-mistral-nemo",
-        "replacement": "ministral-8b-latest",
+        "replacement": "mistral-5-nano",
     }
     result = await manager.async_configure(result["flow_id"], {})
     await hass.async_block_till_done()
 
     assert result["type"] == "create_entry"
-    assert entry.options["model"] == "ministral-8b-latest"
+    assert entry.options["model"] == "mistral-5-nano"
     assert _issue(hass, entry) is None
 
 
@@ -184,7 +186,9 @@ async def _stale_issue(hass, entry, aioclient_mock) -> None:
     await _set_model(hass, entry, "open-mistral-nemo")
     assert _issue(hass, entry) is not None
     aioclient_mock.clear_requests()
-    aioclient_mock.get(f"{BASE}/audio/voices", text=load_fixture("voices.json"))
+    aioclient_mock.get(
+        "https://api.mistral.ai/v2/audio/voices", text=load_fixture("voices.json")
+    )
     aioclient_mock.get(f"{BASE}/models", side_effect=_models_then_rate_limited())
     await _set_model(hass, entry, "mistral-large-latest")
 
@@ -213,7 +217,7 @@ async def test_stale_fix_flow_never_overwrites_a_manual_model_choice(
         {
             "entry_id": entry.entry_id,
             "model": "open-mistral-nemo",
-            "replacement": "ministral-8b-latest",
+            "replacement": "mistral-5-nano",
         },
     )
     flow.hass = hass

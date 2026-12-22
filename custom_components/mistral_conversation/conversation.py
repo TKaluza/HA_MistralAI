@@ -1,6 +1,7 @@
 """Conversation platform for Mistral AI."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
@@ -18,7 +19,7 @@ from homeassistant.const import CONF_LLM_HASS_API, MATCH_ALL
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import intent, llm
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import MistralConfigEntry
 from ._web_search import build_conversation_payload
@@ -61,7 +62,7 @@ PARALLEL_UPDATES = 0
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: MistralConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the Mistral AI conversation entity."""
     async_add_entities([MistralConversationEntity(config_entry)])
@@ -165,9 +166,12 @@ def _format_tool(tool: llm.Tool, custom_serializer: Any = None) -> dict[str, Any
 
 
 def _to_mistral_id(ha_id: str) -> str:
-    """Convert an HA tool_call ID to a Mistral-compatible 9-char alphanumeric ID."""
-    import hashlib
-    return hashlib.md5(ha_id.encode()).hexdigest()[:9]
+    """Convert an HA tool_call ID to a Mistral-compatible 9-char alphanumeric ID.
+
+    The hash only shortens the ID; ``usedforsecurity=False`` keeps it working
+    on FIPS-enabled systems, where a plain ``hashlib.md5()`` raises.
+    """
+    return hashlib.md5(ha_id.encode(), usedforsecurity=False).hexdigest()[:9]
 
 
 def _web_search_tool_def() -> dict[str, Any]:
@@ -233,6 +237,33 @@ def _resolve_trigger(text: str, trigger: str) -> tuple[bool, str]:
     return True, stripped[len(matched):].lstrip(" :").strip()
 
 
+def _tool_result_to_json(res: conversation.ToolResultContent) -> str:
+    """Serialize a tool result for the ``content`` of a Mistral ``tool`` message.
+
+    HA 2026.10 replaced ``ToolResultContent.tool_result`` (plain JSON) with
+    ``ToolResultContent.result``, an ``llm.ToolResult`` holding ``data`` and an
+    ``error`` flag. The old attribute is a deprecated shim that logs a warning
+    on every access and is removed in HA 2027.11, so it is only read on older
+    HA versions that have no ``result`` (the minimum in hacs.json is 2025.10).
+
+    On 2026.10+ the result is sent as ``{"data": ..., "error": ...}``, the same
+    shape HA core's own chat-completions integrations (Ollama, OpenRouter) use,
+    so the model can tell a failed tool call from a successful one.
+    """
+    result = getattr(res, "result", None)
+    if result is not None and hasattr(result, "data"):
+        return json.dumps(
+            _sanitize(
+                {"data": result.data, "error": bool(getattr(result, "error", False))}
+            )
+        )
+
+    # HA < 2026.10: the result is plain JSON on ``tool_result``. _sanitize
+    # leaves JSON values unchanged and turns anything else into a string
+    # instead of crashing json.dumps.
+    return json.dumps(_sanitize(getattr(res, "tool_result", None)))
+
+
 def _convert_chat_log_to_messages(
     chat_log: conversation.ChatLog,
 ) -> list[dict[str, Any]]:
@@ -265,12 +296,17 @@ def _convert_chat_log_to_messages(
                 all_have_results = all(tc.id in tool_results for tc in content.tool_calls)
                 if not all_have_results:
                     if content.content:
-                        messages.append({"role": "assistant", "content": str(content.content)})
+                        messages.append({
+                            "role": "assistant",
+                            "content": _assistant_content(
+                                str(content.content), content.native
+                            ),
+                        })
                     continue
 
                 msg: dict[str, Any] = {
                     "role": "assistant",
-                    "content": "",
+                    "content": _assistant_content("", content.native),
                     "tool_calls": [
                         {
                             "id": _to_mistral_id(str(tc.id)),
@@ -294,14 +330,15 @@ def _convert_chat_log_to_messages(
                             "role": "tool",
                             "tool_call_id": _to_mistral_id(str(res.tool_call_id)),
                             "name": str(res.tool_name),
-                            "content": json.dumps(
-                                _sanitize(res.tool_result)
-                                if isinstance(res.tool_result, (dict, list))
-                                else res.tool_result
-                            ),
+                            "content": _tool_result_to_json(res),
                         })
             else:
-                messages.append({"role": "assistant", "content": str(content.content or "")})
+                messages.append({
+                    "role": "assistant",
+                    "content": _assistant_content(
+                        str(content.content or ""), content.native
+                    ),
+                })
 
     return messages
 
@@ -328,6 +365,65 @@ def _convert_chat_log_to_messages(
 # "can only concatenate str (not list)" inside chat_log.
 # ---------------------------------------------------------------------------
 
+def _split_content(content: Any) -> tuple[str, str]:
+    """Split a streamed ``delta.content`` into ``(answer, reasoning)`` text.
+
+    Usually a string. A model that reasons (for example Mistral Large 4) sends
+    a list of chunks instead: ``{"type": "thinking", ...}`` holds the reasoning
+    and ``{"type": "text", "text": ...}`` the answer. Only the answer is shown
+    and spoken; the reasoning is kept apart (see ``_reasoning_chunk``).
+    """
+    if isinstance(content, str):
+        return content, ""
+    answer: list[str] = []
+    reasoning: list[str] = []
+    if isinstance(content, list):
+        for chunk in content:
+            if not isinstance(chunk, dict):
+                continue
+            if chunk.get("type") == "text" and isinstance(chunk.get("text"), str):
+                answer.append(chunk["text"])
+            elif chunk.get("type") == "thinking":
+                inner = chunk.get("thinking")
+                if isinstance(inner, str):
+                    reasoning.append(inner)
+                elif isinstance(inner, list):
+                    reasoning.extend(
+                        part["text"]
+                        for part in inner
+                        if isinstance(part, dict) and isinstance(part.get("text"), str)
+                    )
+    return "".join(answer), "".join(reasoning)
+
+
+def _reasoning_chunk(text: str) -> dict[str, Any]:
+    """The reasoning as one Mistral ``thinking`` chunk, as it is replayed."""
+    return {
+        "type": "thinking",
+        "thinking": [{"type": "text", "text": text}],
+        "closed": True,
+    }
+
+
+def _assistant_content(text: str, native: Any) -> str | list[dict[str, Any]]:
+    """The ``content`` of an assistant message, with its reasoning replayed.
+
+    Mistral wants the reasoning of an earlier turn back in the history: dropping
+    it degrades the model's answers. ``native`` is the chunk stored on the chat
+    log entry by ``_async_stream_delta``; anything else means a plain string.
+    """
+    if (
+        isinstance(native, dict)
+        and native.get("type") == "thinking"
+        and isinstance(native.get("thinking"), list)
+    ):
+        chunks: list[dict[str, Any]] = [native]
+        if text:
+            chunks.append({"type": "text", "text": text})
+        return chunks
+    return text
+
+
 async def _async_stream_delta(
     resp: aiohttp.ClientResponse,
 ) -> AsyncGenerator[conversation.AssistantContentDeltaDict]:
@@ -335,6 +431,9 @@ async def _async_stream_delta(
 
     Yields, in order:
       {"role": "assistant"}           — start of a new assistant message
+      {"native": dict}                — the reasoning of a thinking model, at
+                                        most once, before the first content
+                                        or tool call (see _assistant_content)
       {"content": str}                — text content delta (zero or more)
       {"tool_calls": [llm.ToolInput]} — one completed tool call per yield
                                         (zero or more, after content)
@@ -344,12 +443,28 @@ async def _async_stream_delta(
     """
     buffer = b""
     current_tool_calls: dict[int, dict] = {}
+    # Reasoning of a thinking model, kept so the next request can replay it.
+    thinking_parts: list[str] = []
+    native_sent = False
 
     # Required first delta — see module-level note above.
     yield {"role": "assistant"}
 
+    def _native_delta() -> conversation.AssistantContentDeltaDict | None:
+        """The collected reasoning as a ``native`` delta, at most once.
+
+        HA raises when ``native`` is set twice for one message.
+        """
+        nonlocal native_sent
+        if native_sent or not thinking_parts:
+            return None
+        native_sent = True
+        return {"native": _reasoning_chunk("".join(thinking_parts))}
+
     async def _flush() -> AsyncGenerator[conversation.AssistantContentDeltaDict]:
-        """Yield each buffered tool call as its own dict and clear the buffer."""
+        """Yield the reasoning and each buffered tool call, each as its own dict."""
+        if (native := _native_delta()) is not None:
+            yield native
         for tc in current_tool_calls.values():
             try:
                 args = json.loads(tc["arguments"]) if tc["arguments"] else {}
@@ -388,8 +503,13 @@ async def _async_stream_delta(
                 delta = choice.get("delta", {})
 
                 # Yield text delta — always a separate dict, never mixed with tool_calls
-                if delta.get("content"):
-                    yield {"content": str(delta["content"])}
+                text, thought = _split_content(delta.get("content"))
+                if thought:
+                    thinking_parts.append(thought)
+                if text:
+                    if (native := _native_delta()) is not None:
+                        yield native
+                    yield {"content": text}
 
                 # Accumulate streaming tool call fragments
                 if delta.get("tool_calls"):
@@ -413,6 +533,10 @@ async def _async_stream_delta(
                 if choice.get("finish_reason") in ("tool_calls", "stop") and current_tool_calls:
                     async for item in _flush():
                         yield item
+
+    # The stream ended without [DONE]: still hand over the reasoning.
+    if (native := _native_delta()) is not None:
+        yield native
 
 
 async def _filter_intercepted_tool(

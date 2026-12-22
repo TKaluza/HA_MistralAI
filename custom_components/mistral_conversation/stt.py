@@ -26,7 +26,7 @@ from homeassistant.components.stt import (
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import MistralConfigEntry
 from .api import describe_error, mistral_error, read_json
@@ -56,8 +56,8 @@ STREAM_RESULT_TIMEOUT = 20.0
 _WORD = re.compile(r"[^\W_][\w-]*", re.UNICODE)
 
 # BCP-47 code → display name (exposed via supported_languages so HA can
-# show a language picker in the Voice Assistants dialog). These are the 13
-# languages Voxtral transcription supports per the Mistral docs.
+# show a language picker in the Voice Assistants dialog). Keep the existing
+# language choices when upgrading to Voxtral 3, which supports more languages.
 LANGUAGE_OPTIONS: list[tuple[str, str]] = [
     ("ar", "Arabic"),
     ("de", "German"),
@@ -78,7 +78,7 @@ LANGUAGE_OPTIONS: list[tuple[str, str]] = [
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: MistralConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the Voxtral STT entity."""
     async_add_entities([MistralSTTEntity(config_entry)])

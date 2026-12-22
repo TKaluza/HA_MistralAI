@@ -94,6 +94,7 @@ async def test_reauth_updates_key(
     setup_integration: MockConfigEntry,
     aioclient_mock: AiohttpClientMocker,
 ) -> None:
+    aioclient_mock.post(f"{BASE}/chat/completions", json={})
     entry = setup_integration
     result = await entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
@@ -155,8 +156,11 @@ async def _start_reconfigure(hass: HomeAssistant, entry: MockConfigEntry):
 
 
 async def test_reconfigure_changes_key(
-    hass: HomeAssistant, setup_integration: MockConfigEntry
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
 ) -> None:
+    aioclient_mock.post(f"{BASE}/chat/completions", json={})
     entry = setup_integration
     result = await _start_reconfigure(hass, entry)
     assert result["type"] is FlowResultType.FORM
@@ -300,11 +304,12 @@ async def test_switch_to_supported_model_turns_web_search_on(
     assert _default(result, "web_search") is True
 
 
-async def test_first_options_with_supported_model_turn_web_search_on(
+async def test_first_options_keep_web_search_off(
     hass: HomeAssistant, setup_integration: MockConfigEntry
 ) -> None:
+    """The default model (Mistral 5 Nano) can search, so nothing is "switched on"."""
     result = await _options(hass, setup_integration, "mistral-large-latest")
-    assert _default(result, "web_search") is True
+    assert _default(result, "web_search") is False
 
 
 async def test_manual_off_on_supported_model_is_kept(
@@ -323,6 +328,7 @@ async def test_reconfigure_reloads_once(
 ) -> None:
     """One reload: a second one would repeat the key check, which a free-tier
     key can fail with a rate limit right after a successful reconfigure."""
+    aioclient_mock.post(f"{BASE}/chat/completions", json={})
     entry = setup_integration
     aioclient_mock.mock_calls.clear()
     result = await _start_reconfigure(hass, entry)
@@ -347,7 +353,10 @@ async def test_reconfigure_not_loaded_entry_reloads(
 
     assert await async_setup_component(hass, "homeassistant", {})
     aioclient_mock.get(f"{BASE}/models", text='{"data": []}')
-    aioclient_mock.get(f"{BASE}/audio/voices", text='{"items": [], "total": 0}')
+    aioclient_mock.get(
+        "https://api.mistral.ai/v2/audio/voices",
+        json={"data": [], "next_page_token": None},
+    )
     result = await _start_reconfigure(hass, mock_config_entry)
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"api_key": "sk-new"}
@@ -357,16 +366,51 @@ async def test_reconfigure_not_loaded_entry_reloads(
     assert mock_config_entry.data["api_key"] == "sk-new"
 
 
+async def test_tts_gain_defaults_to_zero(
+    hass: HomeAssistant, setup_integration: MockConfigEntry
+) -> None:
+    result = await _options(hass, setup_integration, "ministral-8b-latest")
+    assert "tts_gain_db" in _fields(result)
+    assert _default(result, "tts_gain_db") == 0
+
+
+async def test_tts_gain_is_saved(
+    hass: HomeAssistant, setup_integration: MockConfigEntry
+) -> None:
+    entry = setup_integration
+    result = await _options(
+        hass, entry, "ministral-8b-latest", {"tts_gain_db": 6, "temperature": 0.3}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options["tts_gain_db"] == 6
+
+
+async def test_tts_gain_above_the_range_is_refused(
+    hass: HomeAssistant, setup_integration: MockConfigEntry
+) -> None:
+    result = await _options(hass, setup_integration, "ministral-8b-latest")
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {"tts_gain_db": 13}
+        )
+
+
 # ---------------------------------------------------------------------------
 # Regional inference (#84): the region sits next to the API key
 # ---------------------------------------------------------------------------
 
 EU = "https://api.eu.mistral.ai/v1"
+# The whole global host, so a v2 call to it is caught as well as a v1 call.
+GLOBAL_HOST = BASE.removesuffix("/v1") + "/"
 
 
 def _mock_eu(aioclient_mock: AiohttpClientMocker) -> None:
     aioclient_mock.get(f"{EU}/models", text=load_fixture("models.json"))
-    aioclient_mock.get(f"{EU}/audio/voices", text=load_fixture("voices.json"))
+    aioclient_mock.post(f"{EU}/chat/completions", json={})
+    aioclient_mock.get(
+        "https://api.eu.mistral.ai/v2/audio/voices", text=load_fixture("voices.json")
+    )
 
 
 def _urls(aioclient_mock: AiohttpClientMocker) -> list[str]:
@@ -483,7 +527,7 @@ async def test_reconfigure_changes_the_region_and_reloads_once(
     assert entry.state is config_entries.ConfigEntryState.LOADED
     assert entry.runtime_data.client.region == "eu"
     urls = _urls(aioclient_mock)
-    assert not [u for u in urls if u.startswith(BASE)]  # nothing went to global
+    assert not [u for u in urls if u.startswith(GLOBAL_HOST)]  # nothing went to global
     # New key check + one reload (key check + background model check).
     assert len([u for u in urls if u == f"{EU}/models"]) == 3
 
@@ -501,7 +545,7 @@ async def test_reconfigure_without_a_region_keeps_the_current_one(
     await hass.async_block_till_done()
     assert result["reason"] == "reconfigure_successful"
     assert entry.data["api_region"] == "eu"
-    assert not [u for u in _urls(aioclient_mock) if u.startswith(BASE)]
+    assert not [u for u in _urls(aioclient_mock) if u.startswith(GLOBAL_HOST)]
 
 
 async def test_reauth_checks_the_key_on_the_entrys_region(
@@ -516,7 +560,7 @@ async def test_reauth_checks_the_key_on_the_entrys_region(
     await hass.async_block_till_done()
     assert result["reason"] == "reauth_successful"
     assert entry.data == {"api_key": "sk-new", "api_region": "eu"}
-    assert not [u for u in _urls(aioclient_mock) if u.startswith(BASE)]
+    assert not [u for u in _urls(aioclient_mock) if u.startswith(GLOBAL_HOST)]
 
 
 async def test_regional_endpoint_hides_web_search_in_the_options(
@@ -532,31 +576,83 @@ async def test_regional_endpoint_hides_web_search_in_the_options(
     assert result["data"]["web_search"] is False
 
 
-async def test_tts_gain_defaults_to_zero(
-    hass: HomeAssistant, setup_integration: MockConfigEntry
+# ---------------------------------------------------------------------------
+# No API access: /models accepts the key, a test request gets a 429
+# ---------------------------------------------------------------------------
+
+NO_API_ACCESS_BODY = {
+    "object": "error",
+    "message": "Rate limit exceeded",
+    "type": "rate_limited",
+    "param": None,
+    "code": "1300",
+    "raw_status_code": 429,
+}
+
+
+def _mock_no_api_access(aioclient_mock: AiohttpClientMocker, base: str = BASE) -> None:
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{base}/models", text=load_fixture("models.json"))
+    aioclient_mock.post(
+        f"{base}/chat/completions", status=429, json=NO_API_ACCESS_BODY
+    )
+
+
+async def test_user_step_shows_no_api_access(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    result = await _options(hass, setup_integration, "ministral-8b-latest")
-    assert "tts_gain_db" in _fields(result)
-    assert _default(result, "tts_gain_db") == 0
+    _mock_no_api_access(aioclient_mock)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"api_key": "sk-no-access"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_api_access"}
 
 
-async def test_tts_gain_is_saved(
-    hass: HomeAssistant, setup_integration: MockConfigEntry
+async def test_reauth_shows_no_api_access(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
 ) -> None:
     entry = setup_integration
-    result = await _options(
-        hass, entry, "ministral-8b-latest", {"tts_gain_db": 6, "temperature": 0.3}
+    _mock_no_api_access(aioclient_mock)
+    result = await entry.start_reauth_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"api_key": "sk-no-access"}
     )
-    await hass.async_block_till_done()
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options["tts_gain_db"] == 6
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_api_access"}
+    assert entry.data["api_key"] == API_KEY
 
 
-async def test_tts_gain_above_the_range_is_refused(
-    hass: HomeAssistant, setup_integration: MockConfigEntry
+async def test_reconfigure_shows_no_api_access(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
 ) -> None:
-    result = await _options(hass, setup_integration, "ministral-8b-latest")
-    with pytest.raises(InvalidData):
-        await hass.config_entries.options.async_configure(
-            result["flow_id"], {"tts_gain_db": 13}
-        )
+    entry = setup_integration
+    _mock_no_api_access(aioclient_mock)
+    result = await _start_reconfigure(hass, entry)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"api_key": "sk-no-access"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_api_access"}
+    assert entry.data["api_key"] == API_KEY
+
+
+async def test_no_api_access_is_checked_on_the_chosen_region(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _mock_no_api_access(aioclient_mock, EU)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"api_key": "sk-no-access", "api_region": "eu"}
+    )
+    assert result["errors"] == {"base": "no_api_access"}
+    assert _urls(aioclient_mock) == [f"{EU}/models", f"{EU}/chat/completions"]

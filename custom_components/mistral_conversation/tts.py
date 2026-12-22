@@ -52,7 +52,7 @@ from homeassistant.components.tts import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import MistralConfigEntry
 from ._streaming import (
@@ -66,6 +66,7 @@ from ._streaming import (
 from ._voices import build_voice_list
 from .api import (
     describe_error,
+    is_unrecoverable,
     mistral_error,
     read_json,
     translate_stream,
@@ -119,6 +120,23 @@ def _silence_for_header(header: bytes) -> bytes:
     return bytes(sample_rate * _INTER_SENTENCE_SILENCE_MS // 1000 * frame_bytes)
 
 
+def _no_audio_hint(err: BaseException | None) -> str:
+    """What to check when no sentence delivered audio, judged by the last error."""
+    key = getattr(err, "translation_key", None)
+    if key == "rate_limited":
+        return (
+            "Check that your Mistral account has API access "
+            "(pay-as-you-go with credits)."
+        )
+    if key == "invalid_auth":
+        return "Check the API key."
+    if key == "api_error":
+        placeholders = getattr(err, "translation_placeholders", None) or {}
+        if placeholders.get("status") in ("400", "404", "422"):
+            return "Check the voice ID."
+    return "See the Home Assistant log."
+
+
 def _boost_wav(wav_bytes: bytes, gain_db: float) -> bytes | None:
     """Return *wav_bytes* with its volume raised, or None if it is not 16-bit PCM.
 
@@ -153,7 +171,7 @@ def _boost_wav(wav_bytes: bytes, gain_db: float) -> bytes | None:
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: MistralConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the Mistral AI TTS entity."""
     async_add_entities([MistralTTSEntity(config_entry)])
@@ -180,10 +198,11 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
 
     def __init__(self, entry: MistralConfigEntry) -> None:
         super().__init__(entry, "tts")
-        # The account's voices, from GET /v1/audio/voices. None means "not
+        # The account's voices, from GET /v2/audio/voices. None means "not
         # fetched yet"; the picker then shows no voices. There is no static
         # fallback: only voices that really exist on the account are offered.
-        self._voice_cache: list[Voice] | None = None
+        # Keep language metadata so each assistant can get its own ordering.
+        self._voice_cache: list[dict[str, Any]] | None = None
         # The "boost not applied" warning is logged once per entity.
         self._gain_skip_logged = False
 
@@ -206,7 +225,7 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
         """Fetch the account's voice list once the entity is registered.
 
         async_get_supported_voices() is a synchronous HA callback and cannot
-        await, so the network round-trip to GET /v1/audio/voices has to
+        await, so the network round-trip to GET /v2/audio/voices has to
         happen here and be cached. If it fails the picker stays empty until
         the "Refresh voices" button succeeds.
 
@@ -260,17 +279,21 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
     def async_get_supported_voices(self, language: str) -> list[Voice]:
         """Return the account's voices for the Voice Assistants dialog.
 
-        Presets *and* custom voices, each with a readable label and its real
-        voice_id. Empty until the first successful fetch.
+        Matching languages come first, with custom voices before presets in
+        each group. All other voices stay available. Empty only until the
+        first successful fetch.
         """
-        return self._voice_cache or []
+        return [
+            Voice(voice_id=voice_id, name=label)
+            for voice_id, label in build_voice_list(self._voice_cache or [], language)
+        ]
 
-    async def _async_fetch_voices(self) -> list[Voice] | None:
+    async def _async_fetch_voices(self) -> list[dict[str, Any]] | None:
         """Fetch all voices (presets + custom) from the Mistral account.
 
-        GET /v1/audio/voices is paginated — the default page size can be as
-        low as 10 — so this loops with ``limit``/``offset`` until ``total``
-        items are collected (#32, #33).
+        GET /v2/audio/voices returns ``data`` and ``next_page_token``.
+        Follow each cursor until the last page, keeping the previous cache
+        if any page fails or returns an invalid cursor.
 
         Each item carries a separate ``id`` (used as voice_id in synthesis)
         and ``name`` (shown in the picker, made readable by
@@ -279,34 +302,38 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
         list.
         """
         all_items: list[dict[str, Any]] = []
-        limit = 100
-        offset = 0
+        page_token: str | None = None
+        seen_tokens: set[str] = set()
 
         try:
             while True:
-                data = await self._runtime.client.list_voices(offset, limit)
-
-                items = data.get("items") or []
+                data = await self._runtime.client.list_voices(page_token, 100)
+                items = data.get("data")
+                if not isinstance(items, list) or any(
+                    not isinstance(item, dict) for item in items
+                ):
+                    raise mistral_error("invalid_response")
                 all_items.extend(items)
-
-                total = data.get("total", len(all_items))
-                offset += len(items)
-                if not items or offset >= total:
+                page_token = data.get("next_page_token")
+                if page_token is None:
                     break
+                if (
+                    not isinstance(page_token, str)
+                    or not page_token
+                    or page_token in seen_tokens
+                ):
+                    raise mistral_error("invalid_response")
+                seen_tokens.add(page_token)
         except HomeAssistantError as err:
             _LOGGER.warning("Mistral voices fetch failed (%s).", describe_error(err))
             return None
 
-        voices = [
-            Voice(voice_id=voice_id, name=label)
-            for voice_id, label in build_voice_list(all_items)
-        ]
-        if not voices:
+        if not build_voice_list(all_items):
             _LOGGER.warning("Mistral voices list is empty.")
             return None
 
-        _LOGGER.debug("Loaded %d Mistral voices from account", len(voices))
-        return voices
+        _LOGGER.debug("Loaded %d Mistral voices from account", len(all_items))
+        return all_items
 
     # ------------------------------------------------------------------
     # Batch path
@@ -426,11 +453,18 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
           sentence is skipped; if sentences were sent but none delivered
           any audio, a HomeAssistantError is raised. If no sentence was sent
           at all (e.g. emoji-only reply), the stream ends silently.
+        * A sentence that fails with an error no other sentence can survive
+          (``is_unrecoverable``: invalid key, rate limit) stops the pipeline:
+          nothing new is dispatched and queued sentences are not started. The
+          error then ends the stream like any "no audio" case.
         """
         sem = asyncio.Semaphore(TTS_MAX_INFLIGHT_SENTENCES)
         outer_q: asyncio.Queue[asyncio.Queue[Any] | None] = asyncio.Queue()
         fetch_tasks: list[asyncio.Task] = []
         end_marker = object()
+        # Set when a sentence fails with an error no later sentence can
+        # survive (invalid key, rate limit): nothing more is sent to Mistral.
+        stop = asyncio.Event()
 
         async def fetch_sentence(idx: int, text: str) -> asyncio.Queue:
             # Unbounded queue: avoids a cancellation-time deadlock where a
@@ -445,6 +479,9 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
             async def worker() -> None:
                 try:
                     async with sem:
+                        if stop.is_set():
+                            # Queued behind a sentence that failed for good.
+                            return
                         _LOGGER.debug(
                             "TTS sentence %d START (%d chars)",
                             idx,
@@ -456,6 +493,8 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
                     raise
                 except Exception as err:  # noqa: BLE001 - forward any per-sentence failure to the consumer instead of crashing the pipeline
                     _LOGGER.warning("TTS sentence %d failed: %s", idx, err)
+                    if isinstance(err, HomeAssistantError) and is_unrecoverable(err):
+                        stop.set()
                     await inner.put(err)
                 finally:
                     await inner.put(end_marker)
@@ -468,11 +507,15 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
                 token_buffer = ""
                 next_idx = 0
                 async for token in message_gen:
+                    if stop.is_set():
+                        return
                     if not token:
                         continue
                     token_buffer += token
                     sentences, token_buffer = pop_complete_sentences(token_buffer, TTS_MIN_SENTENCE_CHARS)
                     for sentence in sentences:
+                        if stop.is_set():
+                            return
                         inner = await fetch_sentence(next_idx, sentence)
                         await outer_q.put(inner)
                         next_idx += 1
@@ -483,7 +526,7 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
                 # skips the min-length gate that the loop above uses, since
                 # this is the last chance to emit whatever's left.
                 trailing = token_buffer.strip()
-                if trailing and has_speakable_content(trailing):
+                if trailing and has_speakable_content(trailing) and not stop.is_set():
                     inner = await fetch_sentence(next_idx, trailing)
                     await outer_q.put(inner)
             finally:
@@ -506,7 +549,7 @@ class MistralTTSEntity(MistralEntity, TextToSpeechEntity):
                         detail = f" (last error: {last_error})" if last_error else ""
                         raise HomeAssistantError(
                             "Mistral TTS returned no audio for any sentence"
-                            f"{detail}. Check the voice ID and the Home Assistant log."
+                            f"{detail}. {_no_audio_hint(last_error)}"
                         )
                     return
                 sentences_sent += 1

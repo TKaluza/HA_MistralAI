@@ -12,7 +12,28 @@
   [![HA Version](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-blue?style=for-the-badge&logo=home-assistant)](https://www.home-assistant.io/)
   [![Mistral AI](https://img.shields.io/badge/Mistral%20AI-Powered-orange?style=for-the-badge)](https://mistral.ai/)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+  [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/SnarfNL)
 </div>
+
+> [!IMPORTANT]
+> **Mistral's Free plan no longer includes API access (since November 2026).**
+> On a Free plan, requests from this integration fail even though everything looks fine in Mistral's console.
+> Typical signs:
+> - The Home Assistant log shows *"Mistral is temporarily overloaded"* or *"TTS sentence 0 failed"*.
+> - Mistral answers `429 Rate limit exceeded` (code `1300`), even for a single request.
+> - The **Limits** page shows normal limits, and the **Studio playground** works. The playground uses your login, not your API key.
+>
+> **To fix this:** buy credits, turn on pay-as-you-go, and then check your key. See [Mistral account and billing](#mistral-account-and-billing) for the steps.
+
+---
+
+## Support
+
+If this integration is useful to you, you can support its development with a coffee. Thank you!
+
+<a href="https://buymeacoffee.com/SnarfNL" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41" width="174"></a>
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
@@ -24,6 +45,7 @@
 4. [Installation](#installation)
 5. [Configuration](#configuration)
    - [Creating an API key](#creating-an-api-key)
+   - [Mistral account and billing](#mistral-account-and-billing)
    - [Setting up the integration](#setting-up-the-integration)
    - [Selecting as voice assistant](#selecting-as-voice-assistant)
 6. [Options](#options)
@@ -37,7 +59,8 @@
 10. [Text-to-speech (TTS)](#text-to-speech-tts)
 11. [FAQ](#faq)
 12. [Release Notes](#release-notes)
-13. [License](#license)
+13. [Support](#support)
+14. [License](#license)
 
 ---
 
@@ -75,7 +98,7 @@ This integration makes **Mistral AI** available as a fully-featured conversation
 |---|---|
 | Home Assistant Core | 2025.10 |
 | Python | 3.13 |
-| Mistral AI account + API key | — |
+| Mistral AI account with pay-as-you-go and credits + API key | — (see [Mistral account and billing](#mistral-account-and-billing)) |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -108,8 +131,58 @@ This integration makes **Mistral AI** available as a fully-featured conversation
 ### Creating an API key
 
 1. Sign up at [mistral.ai](https://mistral.ai/)
-2. Go to [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys)
-3. Click **Create new key** and copy it immediately
+2. Set up billing first, as described in [Mistral account and billing](#mistral-account-and-billing). A key on the Free plan cannot call the API.
+3. Go to [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys)
+4. Click **Create new key** and copy it immediately. Never paste it in an issue, a chat or a log.
+
+### Mistral account and billing
+
+Since November 2026, Mistral's Free plan covers only Vibe and the Studio playground. It no longer includes API access.
+To use the API, your organization needs **pay-as-you-go turned on and a positive credit balance**. A payment method alone is not enough.
+See Mistral's [plans and limits](https://docs.mistral.ai/admin/user-management-finops/tier) and [subscriptions](https://docs.mistral.ai/admin/user-management-finops/subscriptions).
+
+**How it shows up.** These signs mean API access is not active:
+
+| Where | What you see |
+|---|---|
+| Home Assistant log | `TTS sentence 0 failed: Mistral is temporarily overloaded`, `Mistral TTS returned no audio for any sentence`, or a conversation that answers *"Mistral is temporarily overloaded"* |
+| Mistral API response | `{"message":"Rate limit exceeded","type":"rate_limited","code":"1300","raw_status_code":429}`, on every request, including a single one |
+| Admin Console → **Limits** | Normal limits (for example 1 request/s and 3,600 audio seconds/min). This page does **not** show that API access is off. |
+| Studio playground | Works, because it uses your login and not your API key |
+
+The integration accepts such a key during setup, because Mistral's model list (`GET /v1/models`) still answers for it.
+
+**Steps to turn API access on:**
+
+1. In the [Admin Console](https://admin.mistral.ai/), open **Billing → Credits → Add credits** and buy a small amount. Pay-as-you-go is prepaid, so credits must be there before you can turn it on.
+2. Open **Subscription** and turn **pay-as-you-go** on. It is off by default.
+3. Under **Billing**, set a **monthly spending limit**.
+4. Wait a few minutes.
+5. Test the key outside Home Assistant (see the commands below). If it still returns 429, create a new key and test again.
+6. In Home Assistant, open **Settings → Devices & Services → Mistral AI Conversation → ⋮ → Reconfigure**, and enter the key there.
+
+Costs for voice use are low. Voxtral TTS 3 costs $13 per million characters, so a spoken reply of 100 characters costs about $0.0013.
+
+**Test the key.** Replace `YOUR_API_KEY` and `YOUR_VOICE_ID`, for example `en_paul_neutral`.
+
+PowerShell (paste as one block):
+
+```powershell
+$key = "YOUR_API_KEY"; $voice = "YOUR_VOICE_ID"
+$body = @{ model = "voxtral-mini-tts-3-0"; input = "Hello"; voice_id = $voice; response_format = "mp3" } | ConvertTo-Json
+try { $r = Invoke-WebRequest -UseBasicParsing -Uri "https://api.mistral.ai/v1/audio/speech" -Method Post -Headers @{ Authorization = "Bearer $key" } -ContentType "application/json" -Body $body; Write-Host "OK ($($r.RawContentLength) bytes)" -ForegroundColor Green } catch { Write-Host "HTTP $([int]$_.Exception.Response.StatusCode)" -ForegroundColor Red; Write-Host $_.ErrorDetails.Message }
+```
+
+Linux / macOS:
+
+```bash
+curl -s -o /dev/null -w "HTTP %{http_code}\n" https://api.mistral.ai/v1/audio/speech \
+  -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"voxtral-mini-tts-3-0","input":"Hello","voice_id":"YOUR_VOICE_ID","response_format":"mp3"}'
+```
+
+`HTTP 200` / `OK` means the key works. A `429` with code `1300` means API access is still off.
+If you use a regional endpoint, replace `api.mistral.ai` with `api.eu.mistral.ai` or `api.us.mistral.ai`.
 
 ### Setting up the integration
 
@@ -142,7 +215,7 @@ Click the integration → **Configure** to change settings.
 
 | Option | Default | Description |
 |---|---|---|
-| **AI model** | `ministral-8b-latest` | Which Mistral model to use |
+| **AI model** | `mistral-5-nano` | Which Mistral model to use |
 | **System prompt** | See below | Jinja2 template with AI instructions |
 | **Temperature** | `0.7` | Creativity: 0.0 = deterministic, 1.0 = creative |
 | **Max tokens** | `1024` | Maximum response length |
@@ -153,20 +226,20 @@ Click the integration → **Configure** to change settings.
 | **TTS mode** | `Streaming` | `Streaming` (SSE WAV with sentence-level pipelining) or `Batch` (single MP3 request) |
 ### Available models
 
-Verified against Mistral's model lineup, September 2026. All entries use Mistral's `-latest` aliases, which track the current model automatically as Mistral ships new versions (e.g. `mistral-large-latest` now serves Mistral Large 3).
+Verified against Mistral's model lineup, September 2026 (Mistral 5 added December 2026). Entries use Mistral's `-latest` aliases, which track the current model automatically as Mistral ships new versions (e.g. `mistral-large-latest` now serves Mistral Large 3); the Mistral 5 entries use their plain IDs, which track the 5.x line — the dated `mistral-5-0-*` aliases are the pinned ones.
 
-| Model | Speed | Cost | Free tier | Best for |
-|---|---|---|---|---|
-| `ministral-8b-latest` ⭐ | ★★★★★ | $ | ✅ | Home automation commands — fast, accurate, cheap |
-| `ministral-3b-latest` | ★★★★★ | $ | ✅ | Ultra-simple commands, lowest latency |
-| `ministral-14b-latest` 🆕 | ★★★★ | $ | ✅ | New (Dec 2025). Strongest of the small edge models |
-| `mistral-small-latest` | ★★★★ | $$ | ✅ | Balanced: quality and speed |
-| `mistral-medium-latest` | ★★★ | $$$ | ⚠️ | Required for web search; heavier, often rate-limited on free API keys |
-| `mistral-large-latest` | ★★★ | $$$$ | ⚠️ | Complex reasoning, long conversations; heavier, often rate-limited on free API keys |
+| Model | Speed | Cost | Best for |
+|---|---|---|---|
+| `ministral-8b-latest` ⭐ | ★★★★★ | $ | Home automation commands — fast, accurate, cheap |
+| `ministral-3b-latest` | ★★★★★ | $ | Ultra-simple commands, lowest latency |
+| `ministral-14b-latest` 🆕 | ★★★★ | $ | New (Dec 2025). Strongest of the small edge models |
+| `mistral-5-nano` 🆕 | ★★★★★ | $ | New (Dec 2026). Mistral 5 Nano — 95B/6.7B-active MoE, fast and cheap, 1M context |
+| `mistral-small-latest` | ★★★★ | $$ | Balanced: quality and speed |
+| `mistral-5-flash` 🆕 | ★★★★ | $$ | New (Dec 2026). Mistral 5 Flash — 422B/24B-active MoE, frontier reasoning, agentic |
+| `mistral-medium-latest` | ★★★ | $$$ | Web search capable; heavier and pricier |
+| `mistral-large-latest` | ★★★ | $$$$ | Complex reasoning, long conversations; heavier and pricier |
 
-> **Recommendation:** Start with `ministral-8b-latest`. It has excellent instruction-following, handles structured JSON output reliably (needed for device control), and costs a fraction of larger models.
->
-> **About the "Free tier" column:** Mistral's free/Experiment API tier gives rate-limited trial access to all models — Mistral doesn't publish an official per-model block list. In practice, though, Medium and Large are the ones most likely to hit those limits or get rejected on a free-tier key, since they're the most expensive per token. If you're on a free key and see errors on Medium or Large, that's most likely why — check your usage tier at [admin.mistral.ai](https://admin.mistral.ai/plateforme/limits).
+> **Recommendation:** The default is `mistral-5-nano` (Mistral 5 Nano, built for fast, cheap agentic work). `ministral-8b-latest` is the proven alternative: it has excellent instruction-following, handles structured JSON output reliably (needed for device control), and costs a fraction of larger models.
 >
 > **Removed:** `open-mistral-nemo` (Mistral Nemo 12B) has been deprecated and retired by Mistral and no longer works — switch to `ministral-8b-latest` or `ministral-3b-latest` if your config still uses it.
 
@@ -205,8 +278,8 @@ There is no option for this: Home Assistant core decides. When a reply ends in a
 Web search is only available through Mistral's **Conversations API**, which is a separate,
 slower endpoint than the regular chat completions call and **cannot carry Home
 Assistant tools**. A turn answered by the Conversations API therefore cannot control
-your devices. Requires a model that supports Mistral's built-in web search (`mistral-small-latest`,
-`mistral-medium-latest` or `mistral-large-latest`).
+your devices. Requires a model that supports Mistral's built-in web search (`mistral-5-nano`, `mistral-5-flash`,
+`mistral-small-latest`, `mistral-medium-latest` or `mistral-large-latest`).
 
 **Web search routing** controls when that endpoint is used:
 
@@ -311,15 +384,15 @@ A `stt.mistral_ai_stt_voxtral` entity is registered automatically.
 |---|---|
 | Model | `voxtral-mini-transcribe-3-0` (batch), `voxtral-mini-transcribe-realtime-3-0` (streaming) |
 | Supported format | WAV (16-bit, 16 kHz, mono PCM) |
-| Languages | 13: Arabic, Chinese, Dutch, English, French, German, Hindi, Italian, Japanese, Korean, Portuguese, Russian, Spanish (auto-detect when none is chosen) |
-| Pricing | ~$0.0035 per minute (batch), ~$0.008 per minute (streaming) |
+| Languages offered in HA | Arabic, Chinese, Dutch, English, French, German, Hindi, Italian, Japanese, Korean, Portuguese, Russian, Spanish (auto-detect when none is chosen) |
+| Pricing | See [Mistral's current pricing](https://docs.mistral.ai/inference/pricing) |
 
 ### Batch or streaming
 
 In the integration's options, **Speech-to-text mode** chooses how the recording reaches Mistral:
 
 - **Batch** (default): the recording is sent after you stop speaking.
-- **Streaming**: the audio is sent while you speak, so the answer starts sooner. It costs about twice as much per minute. If streaming fails, the recording is sent the batch way, so the command is not lost.
+- **Streaming**: the audio is sent while you speak, so the answer starts sooner. It costs about twice as much per minute (Voxtral Realtime). If streaming fails, the recording is sent the batch way, so the command is not lost.
 
 Home Assistant only shows the final text; it has no live transcript.
 
@@ -330,6 +403,11 @@ With **Give Voxtral your device names** on (the default), the words from your ar
 ### Setting STT language
 
 Choose the language in **Settings → Voice assistants** (Speech-to-text language) for best accuracy. If none is chosen, Voxtral detects the language automatically.
+
+The existing language choices are preserved. Voxtral 3 supports more languages;
+see [Mistral's language documentation](https://docs.mistral.ai/studio/audio/specs-and-limits/languages).
+STT uploads the completed recording as a WAV file to `/v1/audio/transcriptions`;
+it does not open a realtime WebSocket session.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -346,7 +424,7 @@ Selectable via **Settings → Devices & Services → Mistral AI Conversation →
 
 | Mode | Behaviour | First audio | Best for |
 |---|---|---|---|
-| **Streaming** *(default)* | Server-Sent Events with chunked WAV. Sentences are extracted from the LLM token stream and dispatched to Mistral in parallel (up to 5 concurrent), with audio reassembled in strict order. | ~0.5–1 s | HA Voice satellites (Voice PE, ESPHome) |
+| **Streaming** *(default)* | Server-Sent Events with chunked WAV. Sentences are extracted from the LLM token stream and dispatched to Mistral in parallel (up to 2 concurrent), with audio reassembled in strict order. | Depends on the model and network | HA Voice satellites (Voice PE, ESPHome) |
 | **Batch** | Single non-streaming POST returns the full MP3 in a JSON body before any audio is yielded. | After full synthesis (~3–5 s for long replies) | Direct `tts.speak` service calls; environments where chunked HTTP is problematic |
 
 > **Note:** Direct `tts.speak` service calls always use the batch path regardless of this setting (the service expects a single audio file, not a stream).
@@ -355,26 +433,65 @@ Selectable via **Settings → Devices & Services → Mistral AI Conversation →
 
 | Property | Value |
 |---|---|
-| Model | `voxtral-mini-tts-3-0` (Voxtral TTS 3) |
+| Model | Voxtral TTS 3 (`voxtral-mini-tts-3-0`) |
 | Stream container | WAV (24 kHz, 16-bit, mono PCM) |
 | Batch container | MP3 (base64-wrapped JSON response) |
-| Languages | 21: Arabic, Catalan, Chinese, Dutch, English, French, German, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Romanian, Russian, Spanish, Turkish, Ukrainian, Vietnamese |
-| Voices | The voices of your Mistral account: Mistral's presets (for example Heidi for German, Lotte for Dutch, Marie for French, and Paul, Jane and Oliver with emotion variants) and any custom voices you make in Mistral Studio. The picker shows each voice with its language, for example `Heidi (German)` |
+| Languages offered in HA | Arabic, Catalan, Chinese, Dutch, English, French, German, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Romanian, Russian, Spanish, Turkish, Ukrainian, Vietnamese |
+| Voices | Your account's Voxtral 3 presets, older presets (Paul, Jane, Oliver, Marie), and custom voices from Mistral Studio |
 
 ### Selecting a voice
 
 Choose the voice in **Settings → Voice assistants** (Text-to-speech voice), or pass `voice` in a `tts.speak` call. Without a voice, `en_paul_neutral` is used. The integration options have no voice setting.
 
-The picker lists the voices of your Mistral account, including custom voices from Mistral Studio. After you create a new voice, press the **Refresh voices** button on the **Mistral AI TTS** device (Settings → Devices & services → Mistral AI → Mistral AI TTS) and it appears in the picker without restarting Home Assistant. If the list is empty, Home Assistant could not reach Mistral when it loaded; check the log and press the button again.
+The picker lists the voices of your Mistral account, including custom voices from Mistral Studio. It fetches all pages from the current `/v2/audio/voices` API using `page_size` and `page_token`. After you create a new voice, press the **Refresh voices** button on the **Mistral AI TTS** device (Settings → Devices & services → Mistral AI → Mistral AI TTS) and it appears in the picker without restarting Home Assistant. A failed refresh keeps the previous list. If the list is empty, Home Assistant could not reach Mistral when it loaded; check the log and press the button again.
+
+Voices matching the assistant's language come first, with custom voices before
+presets within each group. All other voices remain available, including custom
+voices without language metadata. Regional codes such as `nl-NL` match `nl`.
+Older presets use labels such as `Paul – Neutral (English)`, while new presets
+show their name and language, such as `Lotte (Dutch)`.
 
 ### Languages and accents
 
-The languages are the ones offered for the model. Every voice speaks all of them, but with its own accent (for example, Dutch text read by `Paul - Neutral (English, US)` has an English accent). For a native accent, pick a voice of that language (for example `Lotte (Dutch)` or `Heidi (German)`), or create a custom voice in Mistral Studio. 
+The languages offered are the ones Mistral ships a Voxtral 3 preset voice for. Voices have their own accents (for example, Dutch text read by `Paul – Neutral (English)` has an English accent). For a native accent, choose a matching Voxtral 3 preset, such as Lotte for Dutch, or create a custom voice in Mistral Studio. See [Mistral's voice library](https://docs.mistral.ai/studio/audio/text-to-speech/voices).
+
+### Upgrading to Voxtral 3
+
+STT and both TTS modes use explicit Voxtral 3 model IDs. Your API key must have
+access to the Voxtral 3 models. No additional Python
+SDK is required: the integration uses Home Assistant's shared HTTP session and
+the [Mistral REST API](https://docs.mistral.ai/api).
+
+Existing voice selections and the default `en_paul_neutral` continue to work;
+Mistral still accepts the older preset voices. Refresh the voice list to see the
+new presets. See [Mistral's migration guide](https://docs.mistral.ai/studio/audio/migrate-from-voxtral-2).
+
+After updating and restarting Home Assistant:
+
+1. Use Assist to transcribe a spoken command with your usual STT language.
+2. Refresh the voices, select a Voxtral 3 preset, and listen to an Assist reply
+   in **Streaming** mode. Try a reply with more than one sentence.
+3. Call `tts.speak` and check that the complete message plays. Also check a voice
+   you selected before the upgrade.
+4. Switch to **Batch** mode and check another Assist reply.
 
 <p align=right>(<a href=#readme-top>back to top</a>)</p>
 ---
 
 ## FAQ
+
+**Q: Every request fails with "Mistral is temporarily overloaded" or HTTP 429, even a single one.**
+A: Your Mistral organization most likely has no API access. This is the case on the Free plan since November 2026.
+Buy credits, turn on pay-as-you-go, and test the key; see [Mistral account and billing](#mistral-account-and-billing).
+A playground that works in Studio and normal values on the Limits page do not prove that your API key works.
+
+**Q: STT or TTS fails after upgrading to Voxtral 3.**
+A: Check the Home Assistant log for the HTTP status and the request URL (for
+speech generation it also names the voice), and confirm that your Mistral API key
+has access to `voxtral-mini-transcribe-3-0`
+and `voxtral-mini-tts-3-0`. The integration does not automatically fall back to
+Voxtral 2. If voice loading failed, press **Refresh voices** after resolving the
+connection or account access issue.
 
 **Q: The integration does not appear in the Voice Assistants dropdown.**
 A: Make sure you performed a full restart (not just reload) and cleared any `__pycache__` directories.
