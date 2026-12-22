@@ -181,3 +181,13 @@ def test_web_search_model_falls_back_for_models_without_connectors() -> None:
         assert C.web_search_model(model) == model
     for model in ("mistral-5-nano", "mistral-5-flash", "mistral-5-0-nano"):
         assert C.web_search_model(model) == "mistral-small-latest"
+
+
+def test_default_prompt_asks_when_unclear_and_ends_with_the_question() -> None:
+    prompt = C.DEFAULT_PROMPT
+    assert "do not guess: ask one short question" in prompt
+    assert "ends with a question mark" in prompt
+    assert "never add a question after a finished command" in prompt
+    # The date line stays last; Jinja placeholders are intact.
+    assert prompt.endswith("{{ now().strftime('%A, %B %d, %Y') }}.")
+    assert "{{ ha_name }}" in prompt
